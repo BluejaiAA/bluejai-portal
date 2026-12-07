@@ -40,6 +40,12 @@ DATA = {
  'contractors': [{'id': 'cn1', 'client_id': C, 'site_id': None, 'name': 'Gutter contractor', 'work': 'Gutters', 'email': 'g@x.com', 'rams_ok': True, 'insurance_expires': D(100), 'inducted': True, 'on_site': False}],
  'activity': [{'id': 1, 'client_id': C, 'text': 'Amie published Fire risk assessment', 'created_at': D(0)+'T08:00:00Z'}],
  'acknowledgements': [], 'document_versions': [],
+ 'inspection_types': [{'id': 'it1', 'client_id': C, 'name': 'Fire doors', 'description': 'Closers, seals, gaps', 'interval_days': 90, 'sort': 0}, {'id': 'it2', 'client_id': C, 'name': 'Fire alarm weekly test', 'description': 'Call point', 'interval_days': 7, 'sort': 1}, {'id': 'it3', 'client_id': C, 'name': 'Fixed electrical installation (EICR)', 'description': 'Wiring', 'interval_days': 1825, 'sort': 2}],
+ 'inspections': [{'id': 'in1', 'client_id': C, 'type_id': 'it1', 'site_id': S1, 'inspected_on': D(-100), 'result': 'pass', 'done_by': 'Dave', 'notes': 'All good', 'file_path': None}, {'id': 'in2', 'client_id': C, 'type_id': 'it2', 'site_id': S1, 'inspected_on': D(-3), 'result': 'advisory', 'done_by': 'Dave', 'notes': 'CP3 slow', 'file_path': 'x/y.pdf'}, {'id': 'in3', 'client_id': C, 'type_id': 'it2', 'site_id': S2, 'inspected_on': D(-2), 'result': 'pass', 'done_by': 'Sue', 'notes': None, 'file_path': None}],
+ 'equipment': [{'id': 'eq1', 'client_id': C, 'site_id': S1, 'category': 'Vehicle lifts and ramps', 'name': 'Two-post lift, Bay 1', 'ref': '1CAR-EQ-001', 'serial': 'AB123', 'location': 'Workshop', 'interval_days': 182, 'last_inspected': D(-200), 'next_due': D(-18), 'in_service': True}, {'id': 'eq2', 'client_id': C, 'site_id': S1, 'category': 'Vehicle lifts and ramps', 'name': 'Scissor lift, Bay 2', 'ref': '1CAR-EQ-002', 'serial': None, 'location': 'Workshop', 'interval_days': 182, 'last_inspected': D(-160), 'next_due': D(22), 'in_service': True}, {'id': 'eq3', 'client_id': C, 'site_id': S2, 'category': 'Compressors and air receivers', 'name': 'Main compressor', 'ref': '1CAR-EQ-003', 'serial': 'C-77', 'location': 'Plant room', 'interval_days': 365, 'last_inspected': D(-30), 'next_due': D(335), 'in_service': False}],
+ 'equipment_checks': [{'id': 'ec1', 'client_id': C, 'equipment_id': 'eq1', 'checked_on': D(-200), 'result': 'pass', 'done_by': 'Allianz', 'notes': None, 'file_path': None}],
+ 'emergency_info': [{'id': 'em1', 'client_id': C, 'site_id': S1, 'address_999': 'Unit 10 Ipswich Road, Cardiff CF23 9AQ', 'what3words': 'filled.count.soap', 'muster_point': 'Front car park', 'water_off': 'Stopcock under kitchen sink', 'electric_off': 'Main isolator in plant room', 'gas_off': 'Yellow valve by meter', 'first_aid': 'Reception', 'fire_panel': 'Main entrance', 'nearest_ae': 'University Hospital of Wales', 'notes': None, 'plan_path': 'x/plan.png', 'updated_at': D(-1)+'T10:00:00Z'}],
+ 'emergency_contacts': [{'id': 'ecn1', 'client_id': C, 'site_id': S1, 'role': 'Site manager', 'name': 'David Jones', 'phone': '07700 900412', 'email': 'd@x.com', 'sort': 0}, {'id': 'ecn2', 'client_id': C, 'site_id': None, 'role': 'First aider', 'name': 'Rachel Evans', 'phone': '07700 900538', 'email': None, 'sort': 1}],
  'profiles': [{'id': '00000000-0000-0000-0000-00000000000a', 'email': 'amie@bluejai.co.uk', 'full_name': 'Amie Angell', 'role': 'adviser', 'client_id': None, 'access': 'admin', 'site_ids': None, 'access_expires': None},
               {'id': '00000000-0000-0000-0000-0000000000c1', 'email': 'director@1st.example', 'full_name': 'Director One', 'job_title': 'Director', 'role': 'client', 'client_id': C, 'access': 'admin', 'site_ids': None, 'access_expires': None}],
 }
@@ -108,7 +114,7 @@ def run():
             pg.goto(f'http://127.0.0.1:{PORT}/index.html'); pg.wait_for_timeout(2500)
             if pg.locator('#app').is_hidden(): print('STUCK', errs, [c for c in calls][-15:]); return
             pg.screenshot(path=f'/tmp/live_{ROLE}_{tag}_home.png')
-            views = ['attention', 'all', 'f-pol', 'f-up', 'visits', 'requests', 'actions', 'signoff', 'training', 'dates', 'accidents', 'coshh', 'contractors', 'pack'] + (['clients', 'people', 'settings'] if ROLE == 'adviser' else [])
+            views = ['attention', 'all', 'f-pol', 'f-up', 'visits', 'requests', 'actions', 'signoff', 'training', 'dates', 'accidents', 'coshh', 'contractors', 'pack', 'inspections', 'equipment', 'emergency'] + (['clients', 'people', 'settings'] if ROLE == 'adviser' else [])
             for v in views:
                 pg.evaluate(f"location.hash='{v}'"); pg.wait_for_timeout(250)
                 if tag == 'd': pg.screenshot(path=f'/tmp/live_{ROLE}_{v}.png')
@@ -124,6 +130,18 @@ def run():
                 pg.evaluate("location.hash='accidents'"); pg.wait_for_timeout(200)
                 if pg.locator('#t-rep').count():
                     pg.click('#t-rep'); pg.select_option('#ac-i', index=2); pg.fill('#ac-x', 'test'); pg.click('#g-ok'); pg.wait_for_timeout(400)
+                # new tools
+                pg.evaluate("location.hash='inspections'"); pg.wait_for_timeout(250)
+                pg.locator('[data-irec]').first.click(); pg.wait_for_timeout(200); pg.locator('.rp.r-over').click(); pg.wait_for_timeout(100); pg.screenshot(path=f'/tmp/live_{ROLE}_insp_rec.png'); pg.fill('#rc-at', 'Replace closer'); pg.click('#g-ok'); pg.wait_for_timeout(500)
+                pg.locator('[data-ihist]').first.click(); pg.wait_for_timeout(200); pg.screenshot(path=f'/tmp/live_{ROLE}_insp_hist.png'); pg.keyboard.press('Escape')
+                if pg.locator('#i-choose').count(): pg.click('#i-choose'); pg.wait_for_timeout(200); pg.screenshot(path=f'/tmp/live_{ROLE}_insp_choose.png'); pg.keyboard.press('Escape')
+                pg.evaluate("location.hash='equipment'"); pg.wait_for_timeout(250)
+                pg.locator('[data-ef=attn]').click(); pg.wait_for_timeout(150); pg.locator('[data-ef=all]').click(); pg.wait_for_timeout(150)
+                pg.locator('[data-erec]').first.click(); pg.wait_for_timeout(200); pg.click('#g-ok'); pg.wait_for_timeout(500)
+                if pg.locator('#e-add').count(): pg.click('#e-add'); pg.wait_for_timeout(200); pg.fill('#eq-n', 'Ladder 1'); pg.screenshot(path=f'/tmp/live_{ROLE}_eq_add.png'); pg.click('#g-ok'); pg.wait_for_timeout(500); pg.keyboard.press('Escape')
+                pg.evaluate("location.hash='emergency'"); pg.wait_for_timeout(400); pg.screenshot(path=f'/tmp/live_{ROLE}_emergency_full.png', full_page=True)
+                if pg.locator('#m-edit').count(): pg.click('#m-edit'); pg.wait_for_timeout(200); pg.click('#g-ok'); pg.wait_for_timeout(400)
+                if pg.locator('#m-con').count(): pg.click('#m-con'); pg.wait_for_timeout(200); pg.fill('#ec-r', 'Fire warden'); pg.fill('#ec-n', 'Tom'); pg.click('#g-ok'); pg.wait_for_timeout(400)
                 pg.evaluate("location.hash='actions'"); pg.wait_for_timeout(200)
                 if pg.locator('[data-adone]').count(): pg.locator('[data-adone]').first.click(); pg.wait_for_timeout(400)
                 if ROLE == 'adviser':

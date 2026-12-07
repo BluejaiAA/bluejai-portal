@@ -114,8 +114,8 @@ function status(d) {
   if (d.kind === 'log') return ['ok', 'Live record'];
   if (!d.review_on) return ['ok', 'Current'];
   const n = days(d.review_on);
-  if (n < 0) return ['over', 'Review overdue'];
-  if (n <= 60) return ['soon', 'Review due soon'];
+  if (n < 0) return ['over', `Review ${-n} day${n === -1 ? '' : 's'} overdue`];
+  if (n <= 60) return ['soon', n === 0 ? 'Review due today' : `Review due in ${n} day${n === 1 ? '' : 's'}`];
   return ['ok', 'Current'];
 }
 const needs = () => mine().filter(d => d.folder_id !== 'up' && ['over', 'soon', 'draft'].includes(status(d)[0])).sort((a, b) => (a.review_on || '0') < (b.review_on || '0') ? -1 : 1);
