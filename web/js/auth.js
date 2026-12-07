@@ -42,7 +42,11 @@ async function startEnrol() {
     const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Bluejai portal ' + new Date().toISOString().slice(0, 10) });
     if (error) throw error;
     $('#f-enrol').dataset.factor = data.id;
-    $('#qr').innerHTML = `<img src="${data.totp.qr_code}" alt="QR code to scan with your authenticator app">`;
+    const q = String(data.totp.qr_code || '').trim();
+    const img = document.createElement('img');
+    img.alt = 'QR code to scan with your authenticator app';
+    img.src = q.startsWith('<') ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(q) : q;
+    $('#qr').replaceChildren(img);
     $('#secret').textContent = data.totp.secret;
   } catch (e) { err('#err-enrol', friendly(e)); }
 }
