@@ -7,7 +7,7 @@ type Item = { title: string; link: string; date?: string; tag: string };
 const SECTORS: Record<string, { label: string; words: RegExp; guide: Item[] }> = {
   motor: {
     label: "Motor trade",
-    words: /\b(garage|bodyshop|body shop|vehicle repair|motor|tyre|car wash|mechanic|isocyanate|paint spray|spray paint|vehicle)\b/i,
+    words: /\b(garage|bodyshop|body shop|vehicle repair|vehicle recovery|motor trade|motor vehicle|tyres?|car wash|mechanics?|isocyanates?|paint spray\w*|spray paint\w*|MOT)\b/,
     guide: [
       { tag: "Guidance", title: "Motor vehicle repair: HSE guidance for garages and bodyshops", link: "https://www.hse.gov.uk/mvr/" },
       { tag: "Guidance", title: "Isocyanates: protecting paint sprayers from occupational asthma", link: "https://www.hse.gov.uk/mvr/bodyshop/isocyanates.htm" },
