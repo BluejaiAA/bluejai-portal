@@ -24,15 +24,15 @@ input,select{min-height:44px;font-size:16px;border:1px solid var(--line);border-
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #login{min-height:100svh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
-.lg-art{background:radial-gradient(120% 90% at 20% 10%,#7a3aa0 0,#5D287A 45%,#3d1752 100%);color:#fff;padding:clamp(28px,5vw,64px);display:flex;flex-direction:column;justify-content:space-between;gap:28px;position:relative;overflow:hidden}
+.lg-art{background:radial-gradient(120% 90% at 20% 10%,#2F6FD0 0,#1C3D7A 48%,#12284f 100%);color:#fff;padding:clamp(28px,5vw,64px);display:flex;flex-direction:column;justify-content:space-between;gap:28px;position:relative;overflow:hidden}
 .lg-art h1{font-size:clamp(30px,3.6vw,44px);margin-top:28px}
 .lg-mid{margin:auto 0}
 .lg-logo{display:inline-flex;background:#fff;border-radius:24px;padding:20px 26px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
 .lg-logo img{height:clamp(64px,8vw,96px);width:auto;display:block}
-.lg-by{font-size:14px;color:#e4d6ef}
+.lg-by{font-size:14px;color:#d6e3f7}
 input[type=password]{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.12em}
 @media(max-width:760px){#login{min-height:auto;grid-template-rows:auto auto}.lg-art{padding:28px 22px 22px;align-items:center;text-align:center;justify-content:flex-start;gap:14px}.lg-mid{margin:0}.lg-logo{padding:14px 20px;border-radius:20px}.lg-logo img{height:58px}.lg-art h1{font-size:28px;margin-top:16px}.lg-by{font-size:13px}.lg-form{padding:20px 16px 32px;align-items:flex-start}.lg-box h2{font-size:26px}}
-.lg-art p{color:#e4d6ef;margin:8px 0 0}
+.lg-art p{color:#d6e3f7;margin:8px 0 0}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px}
 .logo-box{display:none;background:#fff;border-radius:10px;padding:6px 10px}.has-logo .logo-box{display:inline-flex}.has-logo .wm{display:none}.logo{height:44px;width:auto;max-width:220px;display:block}.wm{font-weight:600;line-height:1.2}.wm b{font-weight:800}.wm small{display:block;font-weight:500;font-size:13px;opacity:.85;margin-top:2px}
 .lg-form{display:flex;align-items:center;justify-content:center;padding:clamp(24px,5vw,64px) 16px}
