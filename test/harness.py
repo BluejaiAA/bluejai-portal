@@ -23,7 +23,7 @@ DATA = {
  'settings': [{'id': 1, 'adviser_name': 'Amie', 'adviser_email': 'amie@bluejai.co.uk', 'adviser_phone': '07823 884736', 'portal_url': 'https://portal.bluejai.co.uk'}],
  'clients': [{'id': C, 'name': '1st Choice Accident Repair Centre', 'address': 'Unit 10 Ipswich Road, Cardiff', 'logo_path': None, 'brand_colour': '#5D287A', 'ref_prefix': '1CAR', 'slug': '1st-choice', 'active': True}],
  'sites': [{'id': S1, 'client_id': C, 'name': 'Cardiff', 'ref_code': 'CF'}, {'id': S2, 'client_id': C, 'name': 'Yeovil', 'ref_code': 'YV'}],
- 'documents': [doc(1,'pol','Health and safety policy: statement of intent',D(300),sub='Policy'), doc(2,'pol','Arrangement: Fire safety',D(300),sub='Arrangements'), doc(3,'wks','Spray booth and paint mixing room',D(-10),S1), doc(4,'wks','Vehicle lifts',D(20),S2), doc(5,'fra','Fire risk assessment',D(200),S1), doc(6,'bld','Asbestos management survey',None), doc(7,'up','Yard photo',None)|{'source':'client','upload_status':'new','uploaded_by':'00000000-0000-0000-0000-0000000000c1'}],
+ 'documents': [doc(1,'pol','Health and safety policy: statement of intent',D(300),sub='Policy'), doc(2,'pol','Arrangement: Fire safety',D(300),sub='Arrangements'), doc(8,'pol','Procedure: Using the vehicle lifts',D(40),sub='Procedures'), doc(9,'pol','Arrangement: Accident reporting',D(-4),sub='Arrangements'), doc(3,'wks','Spray booth and paint mixing room',D(-10),S1), doc(4,'wks','Vehicle lifts',D(20),S2), doc(5,'fra','Fire risk assessment',D(200),S1), doc(6,'bld','Asbestos management survey',None), doc(7,'up','Yard photo',None)|{'source':'client','upload_status':'new','uploaded_by':'00000000-0000-0000-0000-0000000000c1'}],
  'requests': [{'id': 'r1', 'client_id': C, 'created_by': '00000000-0000-0000-0000-0000000000c1', 'about': 'Spray booth', 'message': 'Please update', 'status': 'new', 'reply': None, 'document_id': None, 'created_at': D(-1)+'T09:00:00Z'}],
  'asks': [{'id': 'a1', 'client_id': C, 'title': 'LEV report', 'reason': 'Overdue', 'due_on': D(10), 'status': 'open', 'document_id': None}],
  'visits': [{'id': 'v1', 'client_id': C, 'site_id': None, 'visit_type': 'Safety MOT', 'starts_at': D(20)+'T09:30:00Z', 'ends_at': D(20)+'T12:30:00Z', 'location': 'Cardiff', 'agenda': [{'item': 'Walk-round', 'who': 'Manager'}], 'did': [], 'status': 'planned', 'report_document_id': None},
@@ -40,7 +40,7 @@ DATA = {
  'contractors': [{'id': 'cn1', 'client_id': C, 'site_id': None, 'name': 'Gutter contractor', 'work': 'Gutters', 'email': 'g@x.com', 'rams_ok': True, 'insurance_expires': D(100), 'inducted': True, 'on_site': False}],
  'activity': [{'id': 1, 'client_id': C, 'text': 'Amie published Fire risk assessment', 'created_at': D(0)+'T08:00:00Z'}],
  'acknowledgements': [], 'document_versions': [],
- 'inspection_types': [{'id': 'it1', 'client_id': C, 'name': 'Fire doors', 'description': 'Closers, seals, gaps', 'interval_days': 90, 'sort': 0}, {'id': 'it2', 'client_id': C, 'name': 'Fire alarm weekly test', 'description': 'Call point', 'interval_days': 7, 'sort': 1}, {'id': 'it3', 'client_id': C, 'name': 'Fixed electrical installation (EICR)', 'description': 'Wiring', 'interval_days': 1825, 'sort': 2}],
+ 'inspection_types': [{'id': 'it1', 'client_id': C, 'name': 'Fire doors', 'description': 'Closers, seals, gaps', 'interval_days': 90, 'sort': 0, 'questions': ['Doors close fully on their own', 'Seals undamaged', 'Not wedged open']}, {'id': 'it2', 'client_id': C, 'name': 'Fire alarm weekly test', 'description': 'Call point', 'interval_days': 7, 'sort': 1}, {'id': 'it3', 'client_id': C, 'name': 'Fixed electrical installation (EICR)', 'description': 'Wiring', 'interval_days': 1825, 'sort': 2}],
  'inspections': [{'id': 'in1', 'client_id': C, 'type_id': 'it1', 'site_id': S1, 'inspected_on': D(-100), 'result': 'pass', 'done_by': 'Dave', 'notes': 'All good', 'file_path': None}, {'id': 'in2', 'client_id': C, 'type_id': 'it2', 'site_id': S1, 'inspected_on': D(-3), 'result': 'advisory', 'done_by': 'Dave', 'notes': 'CP3 slow', 'file_path': 'x/y.pdf'}, {'id': 'in3', 'client_id': C, 'type_id': 'it2', 'site_id': S2, 'inspected_on': D(-2), 'result': 'pass', 'done_by': 'Sue', 'notes': None, 'file_path': None}],
  'equipment': [{'id': 'eq1', 'client_id': C, 'site_id': S1, 'category': 'Vehicle lifts and ramps', 'name': 'Two-post lift, Bay 1', 'ref': '1CAR-EQ-001', 'serial': 'AB123', 'location': 'Workshop', 'interval_days': 182, 'last_inspected': D(-200), 'next_due': D(-18), 'in_service': True}, {'id': 'eq2', 'client_id': C, 'site_id': S1, 'category': 'Vehicle lifts and ramps', 'name': 'Scissor lift, Bay 2', 'ref': '1CAR-EQ-002', 'serial': None, 'location': 'Workshop', 'interval_days': 182, 'last_inspected': D(-160), 'next_due': D(22), 'in_service': True}, {'id': 'eq3', 'client_id': C, 'site_id': S2, 'category': 'Compressors and air receivers', 'name': 'Main compressor', 'ref': '1CAR-EQ-003', 'serial': 'C-77', 'location': 'Plant room', 'interval_days': 365, 'last_inspected': D(-30), 'next_due': D(335), 'in_service': False}],
  'equipment_checks': [{'id': 'ec1', 'client_id': C, 'equipment_id': 'eq1', 'checked_on': D(-200), 'result': 'pass', 'done_by': 'Allianz', 'notes': None, 'file_path': None}],
@@ -132,18 +132,25 @@ def run():
                     pg.click('#t-rep'); pg.select_option('#ac-i', index=2); pg.fill('#ac-x', 'test'); pg.click('#g-ok'); pg.wait_for_timeout(400)
                 # new tools
                 pg.evaluate("location.hash='inspections'"); pg.wait_for_timeout(250)
-                pg.locator('[data-irec]').first.click(); pg.wait_for_timeout(200); pg.locator('.rp.r-over').click(); pg.wait_for_timeout(100); pg.screenshot(path=f'/tmp/live_{ROLE}_insp_rec.png'); pg.fill('#rc-at', 'Replace closer'); pg.click('#g-ok'); pg.wait_for_timeout(500)
-                pg.locator('[data-ihist]').first.click(); pg.wait_for_timeout(200); pg.screenshot(path=f'/tmp/live_{ROLE}_insp_hist.png'); pg.keyboard.press('Escape')
+                pg.locator('.icard [data-irec]').first.click(); pg.wait_for_timeout(200); pg.click('#rc-all'); pg.locator('.yn[data-qi="1"] [data-a=no]').click(); pg.wait_for_timeout(100); pg.screenshot(path=f'/tmp/live_{ROLE}_insp_rec.png'); pg.click('#g-ok'); pg.wait_for_timeout(500)
+                pg.locator('#tl-body [data-ihist]').first.click(); pg.wait_for_timeout(200); pg.screenshot(path=f'/tmp/live_{ROLE}_insp_hist.png'); pg.keyboard.press('Escape')
                 if pg.locator('#i-choose').count(): pg.click('#i-choose'); pg.wait_for_timeout(200); pg.screenshot(path=f'/tmp/live_{ROLE}_insp_choose.png'); pg.keyboard.press('Escape')
                 pg.evaluate("location.hash='equipment'"); pg.wait_for_timeout(250)
                 pg.locator('[data-ef=attn]').click(); pg.wait_for_timeout(150); pg.locator('[data-ef=all]').click(); pg.wait_for_timeout(150)
-                pg.locator('[data-erec]').first.click(); pg.wait_for_timeout(200); pg.click('#g-ok'); pg.wait_for_timeout(500)
+                pg.locator('#tl-body [data-erec]').first.click(); pg.wait_for_timeout(200); pg.click('#g-ok'); pg.wait_for_timeout(500)
                 if pg.locator('#e-add').count(): pg.click('#e-add'); pg.wait_for_timeout(200); pg.fill('#eq-n', 'Ladder 1'); pg.screenshot(path=f'/tmp/live_{ROLE}_eq_add.png'); pg.click('#g-ok'); pg.wait_for_timeout(500); pg.keyboard.press('Escape')
                 pg.evaluate("location.hash='emergency'"); pg.wait_for_timeout(400); pg.screenshot(path=f'/tmp/live_{ROLE}_emergency_full.png', full_page=True)
                 if pg.locator('#m-edit').count(): pg.click('#m-edit'); pg.wait_for_timeout(200); pg.click('#g-ok'); pg.wait_for_timeout(400)
                 if pg.locator('#m-con').count(): pg.click('#m-con'); pg.wait_for_timeout(200); pg.fill('#ec-r', 'Fire warden'); pg.fill('#ec-n', 'Tom'); pg.click('#g-ok'); pg.wait_for_timeout(400)
+                pg.evaluate("location.hash='home'"); pg.wait_for_timeout(400); pg.screenshot(path=f'/tmp/live_{ROLE}_home_full.png', full_page=True)
+                pg.click('#q-haz'); pg.wait_for_timeout(200); pg.set_input_files('#hz-ph', {'name': 'spill.jpg', 'mimeType': 'image/jpeg', 'buffer': b'\xff\xd8\xff'}); pg.fill('#hz-x', 'Oil spill'); pg.screenshot(path=f'/tmp/live_{ROLE}_hazard.png'); pg.click('#g-ok'); pg.wait_for_timeout(500)
+                pg.click('#q-acc'); pg.wait_for_timeout(200); pg.set_input_files('#ac-ph', {'name': 'cut.jpg', 'mimeType': 'image/jpeg', 'buffer': b'\xff\xd8\xff'}); pg.fill('#ac-x', 'Cut hand'); pg.click('#g-ok'); pg.wait_for_timeout(600)
+                pg.evaluate("location.hash='week'"); pg.wait_for_timeout(300); pg.screenshot(path=f'/tmp/live_{ROLE}_week.png')
+                pg.evaluate("location.hash='accidents'"); pg.wait_for_timeout(300); pg.screenshot(path=f'/tmp/live_{ROLE}_acc2.png')
+                if pg.locator('[data-iact]').count(): pg.locator('[data-iact]').first.click(); pg.wait_for_timeout(200); pg.keyboard.press('Escape')
                 pg.evaluate("location.hash='actions'"); pg.wait_for_timeout(200)
-                if pg.locator('[data-adone]').count(): pg.locator('[data-adone]').first.click(); pg.wait_for_timeout(400)
+                if pg.locator('#tl-body [data-adone]').count(): pg.locator('#tl-body [data-adone]').first.click(); pg.wait_for_timeout(200); pg.fill('#dn-n', 'Fixed'); pg.click('#g-ok'); pg.wait_for_timeout(400)
+                pg.keyboard.press('Escape')
                 if ROLE == 'adviser':
                     pg.evaluate("location.hash='visits'"); pg.wait_for_timeout(200); pg.click('#sched'); pg.wait_for_timeout(200); pg.click('#g-ok'); pg.wait_for_timeout(400)
                     pg.evaluate("location.hash='clients'"); pg.wait_for_timeout(200); pg.click('#cl-add'); pg.wait_for_timeout(200); pg.keyboard.press('Escape')
@@ -153,7 +160,7 @@ def run():
                     pg.click('#up-form button[type=submit]'); pg.wait_for_timeout(600)
                 else:
                     pg.evaluate("location.hash='signoff'"); pg.wait_for_timeout(200)
-                    if pg.locator('[data-signme]').count(): pg.locator('[data-signme]').first.click(); pg.wait_for_timeout(300)
+                    if pg.locator('#tl-body [data-signme]').count(): pg.locator('#tl-body [data-signme]').first.click(); pg.wait_for_timeout(300)
                     pg.evaluate("location.hash='f-up'"); pg.wait_for_timeout(300)
                     pg.set_input_files('#cfile', {'name': 'photo.jpg', 'mimeType': 'image/jpeg', 'buffer': b'\xff\xd8\xff'}); pg.wait_for_timeout(200); pg.click('#cform button[type=submit]'); pg.wait_for_timeout(600)
                 pg.screenshot(path=f'/tmp/live_{ROLE}_end.png')
@@ -162,6 +169,7 @@ def run():
                 print('mobile width', pg.evaluate('document.documentElement.scrollWidth'))
             ctx.close()
         b.close()
+    print('INC', [(i.get('incident_type'), i.get('photo_paths'), i.get('severity')) for i in DATA['incidents']]); print('ACT', [(a.get('title'), a.get('done_note'), a.get('status')) for a in DATA['actions']])
     print('ERRORS:', len(errs)); [print(' ', e) for e in errs[:40]]
     print('writes:', sorted(set(c for c in calls if c[0] in ('POST', 'PATCH', 'DELETE'))))
 run()

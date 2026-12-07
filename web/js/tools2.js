@@ -66,22 +66,22 @@ const eqList = () => DB.equip.filter(siteOk);
 
 // ---------- standard lists ----------
 const INSP_TEMPLATES = [
-  ['Fire alarm weekly test', 'Test a different call point each week and note which one.', 7, 1],
-  ['Fire alarm service', 'Six-monthly service by a competent engineer.', 182, 1],
-  ['Emergency lighting monthly test', 'Quick function test of every emergency light.', 30, 1],
-  ['Emergency lighting annual test', 'Full-duration test by a competent person.', 365, 1],
-  ['Fire extinguisher service', 'Annual service by a competent engineer.', 365, 1],
-  ['Fire extinguisher monthly check', 'In place, gauge in the green, seal and pin intact.', 30, 0],
-  ['Fire doors', 'Closers work, seals and gaps OK, nothing wedged open.', 90, 1],
-  ['Escape routes and final exits', 'Routes clear, exit doors open easily, signs in place.', 7, 0],
-  ['Fixed electrical installation (EICR)', 'Periodic inspection of fixed wiring and boards.', 1825, 1],
-  ['Portable appliance testing (PAT)', 'Inspection and testing of portable electrical equipment.', 365, 0],
-  ['Gas safety check', 'Annual check of gas appliances and pipework.', 365, 0],
-  ['Legionella temperature checks', 'Monthly hot and cold water temperature checks.', 30, 0],
-  ['Asbestos re-inspection', 'Check the condition of known or presumed asbestos.', 365, 0],
-  ['Roller shutter doors', 'Service and safety check of powered doors.', 365, 0],
-  ['Racking inspection', 'Expert racking inspection.', 365, 0],
-  ['Workplace inspection', 'General walk-round of the workplace and welfare areas.', 30, 1]
+  ['Fire alarm weekly test', 'Test a different call point each week and note which one.', 7, 1, ["Call point tested (say which one in the notes)", "Alarm heard throughout the building", "Panel back to normal with no faults showing"]],
+  ['Fire alarm service', 'Six-monthly service by a competent engineer.', 182, 1, ["Service certificate received", "Any faults listed are fixed or added as actions"]],
+  ['Emergency lighting monthly test', 'Quick function test of every emergency light.', 30, 1, ["Every emergency light came on", "No damaged or missing fittings", "Charging lights showing on every unit"]],
+  ['Emergency lighting annual test', 'Full-duration test by a competent person.', 365, 1, ["Full-duration test completed", "Certificate received"]],
+  ['Fire extinguisher service', 'Annual service by a competent engineer.', 365, 1, ["Every extinguisher serviced and tagged", "Certificate received"]],
+  ['Fire extinguisher monthly check', 'In place, gauge in the green, seal and pin intact.', 30, 0, ["Every extinguisher in its place and easy to see", "Gauges in the green", "Pins and seals intact", "Signs in place"]],
+  ['Fire doors', 'Closers work, seals and gaps OK, nothing wedged open.', 90, 1, ["Doors close fully on their own", "Seals and strips undamaged", "Gaps around the door small and even", "Hinges secure with no missing screws", "Not wedged or propped open", "Fire door signs in place"]],
+  ['Escape routes and final exits', 'Routes clear, exit doors open easily, signs in place.', 7, 0, ["Escape routes clear", "Final exit doors open easily from inside", "Exit signs in place and lit", "Assembly point clear"]],
+  ['Fixed electrical installation (EICR)', 'Periodic inspection of fixed wiring and boards.', 1825, 1, ["Overall result satisfactory", "Certificate received", "Any C1 or C2 items fixed or added as actions"]],
+  ['Portable appliance testing (PAT)', 'Inspection and testing of portable electrical equipment.', 365, 0, ["All items tested and labelled", "Failed items taken out of use"]],
+  ['Gas safety check', 'Annual check of gas appliances and pipework.', 365, 0, ["Gas safety record received", "Any faults fixed"]],
+  ['Legionella temperature checks', 'Monthly hot and cold water temperature checks.', 30, 0, ["Hot water reaches 50°C within one minute", "Cold water below 20°C after two minutes", "Little-used outlets flushed", "Readings written down"]],
+  ['Asbestos re-inspection', 'Check the condition of known or presumed asbestos.', 365, 0, ["Known asbestos in the same condition as last time", "No new damage found", "Warning labels in place"]],
+  ['Roller shutter doors', 'Service and safety check of powered doors.', 365, 0, ["Service completed", "Safety edges and stop buttons work"]],
+  ['Racking inspection', 'Expert racking inspection.', 365, 0, ["No damaged uprights or beams", "Load signs in place", "Beam locks fitted"]],
+  ['Workplace inspection', 'General walk-round of the workplace and welfare areas.', 30, 1, ["Walkways and floors clear and in good condition", "Lighting working", "Welfare areas clean", "First aid kit stocked", "Fire exits clear", "PPE available and being worn", "Chemicals stored correctly", "Good housekeeping"]]
 ];
 const EQ_CATS = [
   ['Vehicle lifts and ramps', 182, 'LOLER thorough examination'], ['Compressors and air receivers', 365, 'Pressure systems (PSSR) examination'],
@@ -145,7 +145,7 @@ function renderInspections() {
     Y.innerHTML = man ? `<div class="card setup"><h3>Choose the inspections for ${esc(client()?.name || 'this client')}</h3><p class="muted">Tick the ones that apply. You can change these or add your own at any time.</p><div class="tick-list">${INSP_TEMPLATES.map((x, i) => `<label class="chk tick"><input type="checkbox" data-tpl="${i}" ${x[3] ? 'checked' : ''}><span><b>${esc(x[0])}</b><small>${esc(intervalLabel(x[2]))} · ${esc(x[1])}</small></span></label>`).join('')}</div><button class="btn pri" id="i-setup">Save and start</button></div>`
       : `<div class="empty-big"><b>No inspections set up yet</b>${esc(SET.adviser_name)} will set these up for you.</div>`;
     if (man) $('#i-setup').onclick = async e => {
-      const rows = $$('[data-tpl]').filter(x => x.checked).map((x, n) => { const t = INSP_TEMPLATES[+x.dataset.tpl]; return { client_id: S.client, name: t[0], description: t[1], interval_days: t[2], sort: n }; });
+      const rows = $$('[data-tpl]').filter(x => x.checked).map((x, n) => { const t = INSP_TEMPLATES[+x.dataset.tpl]; return { client_id: S.client, name: t[0], description: t[1], interval_days: t[2], questions: t[4] || [], sort: n }; });
       if (!rows.length) return toast('Tick at least one inspection');
       busy(e.target, true, 'Saving…'); try { must(await sb.from('inspection_types').insert(rows)); log(`${meName()} set up inspections`); toast('Inspections set up'); await reload(); } catch (x) { fail(x); busy(e.target, false); }
     };
@@ -165,7 +165,7 @@ function renderInspections() {
 function chooseInspections() {
   const have = DB.itypes, missing = INSP_TEMPLATES.filter(x => !have.some(t => t.name === x[0]));
   dialog('Choose inspections', `<p class="muted" style="margin:0">Change how often each one is due, remove any that don't apply, or add more.</p>
-   <h4 class="dh">In use</h4>${have.map(t => `<div class="irow"><span><b>${esc(t.name)}</b></span>${intervalSelect('iv-' + t.id, t.interval_days)}<label class="chk sm"><input type="checkbox" data-rm="${t.id}"> Remove</label></div>`).join('')}
+   <h4 class="dh">In use</h4>${have.map(t => `<div class="irow"><span><b>${esc(t.name)}</b></span>${intervalSelect('iv-' + t.id, t.interval_days)}<label class="chk sm"><input type="checkbox" data-rm="${t.id}"> Remove</label><button type="button" class="pill-btn iq" data-iq="${t.id}">Checklist · ${(t.questions || []).length}</button></div>`).join('')}
    ${missing.length ? `<h4 class="dh">Add from the standard list</h4>${missing.map(x => `<label class="chk"><input type="checkbox" data-addtpl="${INSP_TEMPLATES.indexOf(x)}"> ${esc(x[0])} <small class="muted">(${esc(intervalLabel(x[2]))})</small></label>`).join('')}` : ''}
    <h4 class="dh">Add your own</h4><div class="two"><div><label for="ic-n">Name</label><input id="ic-n" placeholder="e.g. Spray booth filter check"></div><div><label for="ic-i">How often</label>${intervalSelect('ic-i', 30)}</div></div>
    <p class="sample">Removing an inspection also removes its records.</p>`, 'Save', async () => {
@@ -174,7 +174,7 @@ function chooseInspections() {
     for (const t of have) { if (rm.includes(t.id)) continue; const v = +$('#iv-' + t.id).value; if (v !== t.interval_days) must(await sb.from('inspection_types').update({ interval_days: v }).eq('id', t.id)); }
     if (rm.length) must(await sb.from('inspection_types').delete().in('id', rm));
     let sort = have.length;
-    const adds = $$('[data-addtpl]').filter(x => x.checked).map(x => { const t = INSP_TEMPLATES[+x.dataset.addtpl]; return { client_id: S.client, name: t[0], description: t[1], interval_days: t[2], sort: sort++ }; });
+    const adds = $$('[data-addtpl]').filter(x => x.checked).map(x => { const t = INSP_TEMPLATES[+x.dataset.addtpl]; return { client_id: S.client, name: t[0], description: t[1], interval_days: t[2], questions: t[4] || [], sort: sort++ }; });
     const own = $('#ic-n').value.trim(); if (own) adds.push({ client_id: S.client, name: own, interval_days: +$('#ic-i').value, sort: sort++ });
     if (adds.length) must(await sb.from('inspection_types').insert(adds));
     toast('Inspections updated'); await reload();
@@ -192,6 +192,7 @@ function recordDialog({ kind, id }) {
   dialog(isEq ? 'Record a check' : 'Record an inspection', `
    <label for="rc-w">${isEq ? 'Equipment' : 'Inspection'}</label><select id="rc-w">${items.map(x => `<option value="${x.id}" ${cur?.id === x.id ? 'selected' : ''}>${esc(label(x))}</option>`).join('')}</select>
    ${isEq ? '' : sitePick('rc-site', siteOne())}
+   <div id="rc-q"></div>
    <label>Result</label><div class="res-pick" role="radiogroup" aria-label="Result">${Object.entries(RES).map(([v, [k, l]], i) => `<label class="rp r-${k}"><input type="radio" name="rc-r" value="${v}" ${i === 0 ? 'checked' : ''}><span>${v === 'pass' ? '✓' : v === 'fail' ? '✗' : '!'}</span>${l}</label>`).join('')}</div>
    <div class="two"><div><label for="rc-d">Date</label><input id="rc-d" type="date" value="${iso(todayD())}" max="${iso(todayD())}"></div><div><label for="rc-b">Done by</label><input id="rc-b" value="${esc(meName())}"></div></div>
    <label for="rc-n">Notes <span class="muted">(optional)</span></label><textarea id="rc-n" placeholder="Anything found, or which call point was tested"></textarea>
@@ -199,6 +200,8 @@ function recordDialog({ kind, id }) {
    <div id="rc-fix" class="fixbox hide"><label class="chk"><input type="checkbox" id="rc-act" checked> Add an action to put it right</label><input id="rc-at" placeholder="What needs doing?"><div class="two"><div><label for="rc-ad">Fix by</label><input id="rc-ad" type="date"></div><div><label for="rc-ao">Who will do it</label><input id="rc-ao" placeholder="e.g. Site manager"></div></div>${isEq ? '<label class="chk"><input type="checkbox" id="rc-out"> Take it out of service until it is fixed</label>' : ''}</div>`, 'Save', async () => {
     const it = items.find(x => x.id === $('#rc-w').value), res = $$('[name=rc-r]').find(x => x.checked).value, on = $('#rc-d').value || iso(todayD());
     if (on > iso(todayD())) throw new Error('The date cannot be in the future');
+    const qs = isEq ? [] : (it.questions || []), ans = qs.map((q, i) => ({ q, a: $(`[data-qi="${i}"] [aria-pressed=true]`)?.dataset.a || null }));
+    if (ans.some(a => !a.a)) throw new Error('Answer every question on the checklist, or tap "All yes"');
     const mkAct = res !== 'pass' && $('#rc-act').checked, at = $('#rc-at').value.trim();
     if (mkAct && !at) throw new Error('Say what needs doing, or untick "Add an action"');
     let file_path = null, file_name = null; const f = $('#rc-f').files[0];
@@ -212,7 +215,7 @@ function recordDialog({ kind, id }) {
       must(await sb.from('equipment').update(upd).eq('id', it.id));
     } else {
       site = $('#rc-site') ? $('#rc-site').value : siteOne();
-      must(await sb.from('inspections').insert({ ...base, type_id: it.id, inspected_on: on, site_id: site }));
+      must(await sb.from('inspections').insert({ ...base, type_id: it.id, inspected_on: on, site_id: site, answers: ans }));
       next = plusDays(on, it.interval_days);
     }
     if (mkAct) must(await sb.from('actions').insert({ client_id: S.client, site_id: site, title: at, owner: $('#rc-ao').value.trim() || null, due_on: $('#rc-ad').value || null, source: `${isEq ? it.name + ' check' : it.name}, ${fmtS(on)}`, priority: res === 'fail' ? 'High' : 'Medium', status: 'open', created_by: S.me.id }));
@@ -221,13 +224,34 @@ function recordDialog({ kind, id }) {
   });
   const upd = () => { const r = $$('[name=rc-r]').find(x => x.checked).value; $('#rc-fix').classList.toggle('hide', r === 'pass'); $('#rc-ad').value ||= iso(addD(r === 'fail' ? 7 : 30)); if ($('#rc-out')) $('#rc-out').checked = r === 'fail'; $('#rc-act').checked = true; };
   $$('[name=rc-r]').forEach(x => x.onchange = () => { $('#rc-ad').value = ''; upd(); });
+  const drawQ = () => {
+    const it = items.find(x => x.id === $('#rc-w').value), qs = isEq ? [] : (it?.questions || []);
+    $('#rc-q').innerHTML = qs.length ? `<div class="qhead"><label style="margin:0">Checklist</label><button type="button" class="pill-btn" id="rc-all">All yes</button></div><div class="qlist">${qs.map((q, i) => `<div class="qrow"><span>${esc(q)}</span><div class="yn" data-qi="${i}" role="group" aria-label="${esc(q)}">${[['yes', 'Yes'], ['no', 'No'], ['na', 'N/A']].map(([a, l]) => `<button type="button" data-a="${a}" aria-pressed="false">${l}</button>`).join('')}</div></div>`).join('')}</div>` : '';
+    const sync = () => {
+      const no = qs.filter((q, i) => $(`[data-qi="${i}"] [aria-pressed=true]`)?.dataset.a === 'no');
+      const cur = $$('[name=rc-r]').find(x => x.checked).value;
+      if (no.length && cur === 'pass') { $('[name=rc-r][value=fail]').checked = true; $('#rc-ad').value = ''; upd(); }
+      if (!no.length && cur === 'fail') { $('[name=rc-r][value=pass]').checked = true; upd(); }
+      if (no.length && !$('#rc-at').dataset.typed) $('#rc-at').value = 'Put right: ' + no.join('; ');
+    };
+    $$('#rc-q .yn button').forEach(b => b.onclick = () => { b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); sync(); });
+    if ($('#rc-all')) $('#rc-all').onclick = () => { $$('#rc-q .yn').forEach(g => g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.a === 'yes' ? 'true' : 'false'))); sync(); };
+  };
+  $('#rc-at').oninput = () => { $('#rc-at').dataset.typed = '1'; };
+  $('#rc-w').onchange = drawQ; drawQ();
+}
+function questionsDialog(t) {
+  dialog(`Checklist: ${t.name}`, `<p class="muted" style="margin:0">One question per line. Write each one so that <b>Yes</b> means all is well.</p><textarea id="iq-t" style="min-height:220px">${esc((t.questions || []).join('\n'))}</textarea><p class="sample">Leave it empty to record this inspection as a simple pass or fail.</p>`, 'Save', async () => {
+    const qs = $('#iq-t').value.split('\n').map(x => x.trim()).filter(Boolean);
+    must(await sb.from('inspection_types').update({ questions: qs }).eq('id', t.id)); toast('Checklist saved'); await reload();
+  });
 }
 
 function historyDialog({ kind, id }) {
   const isEq = kind === 'eq', it = (isEq ? DB.equip : DB.itypes).find(x => x.id === id), man = canManage();
   const recs = isEq ? DB.eqchecks.filter(c => c.equipment_id === id) : DB.insps.filter(i => i.type_id === id && siteOk(i));
   dialog(it.name, `${isEq ? `<p class="muted" style="margin:0 0 6px">${[it.ref, it.serial ? 'S/N ' + it.serial : '', it.location, intervalLabel(it.interval_days)].filter(Boolean).map(esc).join(' · ')}</p>` : `<p class="muted" style="margin:0 0 6px">${esc(intervalLabel(it.interval_days))}${it.description ? ' · ' + esc(it.description) : ''}</p>`}
-   ${recs.length ? recs.map(r => { const [k, l] = RES[r.result]; return `<div class="hrec"><div><b>${fmtS(isEq ? r.checked_on : r.inspected_on)}</b> <span class="st ${k}">${l}</span>${!isEq && DB.sites.length > 1 ? ` <span class="stag">${esc(siteName(r.site_id))}</span>` : ''}<br><small class="muted">${esc(r.done_by || '')}</small>${r.notes ? `<p>${esc(r.notes)}</p>` : ''}</div><div class="hb">${r.file_path ? `<button class="btn" data-hfile="${esc(r.file_path)}">Certificate</button>` : ''}${man ? `<button class="pill-btn" data-hdel="${r.id}" data-hkind="${kind}">Delete</button>` : ''}</div></div>`; }).join('') : '<p class="muted">Nothing recorded yet.</p>'}`, 'Close', () => {}, { noCancel: true });
+   ${recs.length ? recs.map(r => { const [k, l] = RES[r.result]; return `<div class="hrec"><div><b>${fmtS(isEq ? r.checked_on : r.inspected_on)}</b> <span class="st ${k}">${l}</span>${!isEq && DB.sites.length > 1 ? ` <span class="stag">${esc(siteName(r.site_id))}</span>` : ''}<br><small class="muted">${esc(r.done_by || '')}</small>${r.notes ? `<p>${esc(r.notes)}</p>` : ''}${(r.answers || []).length ? `<ul class="ans">${r.answers.map(a => `<li class="a-${esc(a.a)}">${a.a === 'yes' ? '✓' : a.a === 'no' ? '✗' : '–'} ${esc(a.q)}</li>`).join('')}</ul>` : ''}</div><div class="hb">${r.file_path ? `<button class="btn" data-hfile="${esc(r.file_path)}">Certificate</button>` : ''}${man ? `<button class="pill-btn" data-hdel="${r.id}" data-hkind="${kind}">Delete</button>` : ''}</div></div>`; }).join('') : '<p class="muted">Nothing recorded yet.</p>'}`, 'Close', () => {}, { noCancel: true });
 }
 
 // ===== Equipment register =====
@@ -365,8 +389,9 @@ async function printPoster(sid) {
 
 // ---------- clicks for these tools ----------
 document.addEventListener('click', async ev => {
-  const t = ev.target.closest('[data-irec],[data-ihist],[data-erec],[data-ehist],[data-eedit],[data-ef],[data-ems],[data-mcon],[data-hfile],[data-hdel]'); if (!t) return;
+  const t = ev.target.closest('[data-iq],[data-irec],[data-ihist],[data-erec],[data-ehist],[data-eedit],[data-ef],[data-ems],[data-mcon],[data-hfile],[data-hdel]'); if (!t) return;
   const d = t.dataset;
+  if (d.iq) return questionsDialog(DB.itypes.find(x => x.id === d.iq));
   if (d.irec) return recordDialog({ kind: 'insp', id: d.irec });
   if (d.ihist) return historyDialog({ kind: 'insp', id: d.ihist });
   if (d.erec) return recordDialog({ kind: 'eq', id: d.erec });

@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Health &amp; Safety File | Bluejai</title>
 <meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1C3D7A">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bluejai">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
@@ -120,6 +127,8 @@
 
 <div id="v-home">
   <div class="greet"><div><h2 id="greet">Hello</h2><p id="greet-sub"></p></div><button class="btn pri" id="att-btn"></button></div>
+  <div class="quick" id="quick" aria-label="Quick actions"></div>
+  <button class="install hide" id="install" type="button"></button>
   <section class="hero">
     <div class="hero-in">
       <div class="hero-head">
@@ -130,6 +139,8 @@
       <div class="fgrid" id="shelf" role="list" aria-label="Folders"></div>
     </div>
   </section>
+  <div class="card ms-card" id="ms-card"></div>
+  <div class="card wk-card" id="wk-card"></div>
   <div class="card tools-card"><h3>Manage your health and safety</h3><div class="tgrid" id="tgrid"></div></div>
   <main class="main">
     <section class="home-l">
@@ -219,6 +230,7 @@
 <script src="js/tools.js"></script>
 <script src="js/admin.js"></script>
 <script src="js/tools2.js"></script>
+<script src="js/features.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
