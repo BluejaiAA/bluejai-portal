@@ -70,3 +70,28 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rasu
     b.setAttribute('aria-label', `Portal home${c ? ': ' + c.name + (site ? ', ' + site : '') : ''}`);
     document.title = c ? `${c.name}${site && S.site !== 'all' ? ' · ' + site : ''} | Bluejai` : 'Health & Safety File | Bluejai';
   }; }
+
+// ---------- H&S management system: Statement of intent, Arrangements, Procedures as sub-folders ----------
+const MS_SUBS = [['Policy', 'Statement of intent'], ['Arrangements', 'Safety arrangements'], ['Procedures', 'Safety procedures']];
+const msDocs = () => mine().filter(d => d.folder_id === 'pol');
+const msSub = d => d.sub_group || 'Policy';
+{ const _renderList2 = renderList;
+  renderList = function () {
+    if (!(S.view === 'folder' && S.cat === 'pol')) return _renderList2();
+    renderCU();
+    const all = msDocs(), sub = S.mssub || 'all', vis = sub === 'all' ? all : all.filter(d => msSub(d) === sub);
+    const byRef = (a, b) => (a.ref || a.title).localeCompare(b.ref || b.title, 'en', { numeric: true });
+    $('#crumbs').innerHTML = `<a href="#home">Home</a><span aria-hidden="true">›</span><span>H&amp;S management system</span>`;
+    $('#list-title').textContent = 'H&S management system';
+    $('#list-desc').textContent = 'Your statement of intent, safety arrangements and safety procedures. Choose one to narrow it down.';
+    $('#chips').innerHTML = [['all', 'All', all.length], ...MS_SUBS.map(([k, n]) => [k, n, all.filter(d => msSub(d) === k).length])].map(([k, l, n]) => `<button class="chip" data-mssub="${k}" aria-pressed="${sub === k}">${esc(l)} · ${n}</button>`).join('');
+    const groups = sub === 'all' ? MS_SUBS : MS_SUBS.filter(x => x[0] === sub);
+    $('#list').innerHTML = vis.length ? groups.filter(([k]) => vis.some(d => msSub(d) === k)).map(([k, n]) => { const g = vis.filter(d => msSub(d) === k).sort(byRef); return `<div class="grp">${esc(n)}<span>${g.length}</span></div>` + g.map(d => rowHTML(d)).join(''); }).join('')
+      : `<div class="empty">${isAdv() ? 'Nothing here yet. Use “Publish a document”, choose H&S management system, then pick Statement of intent, Arrangements or Procedures.' : `${esc(SET.adviser_name || 'Amie')} is preparing these.`}</div>`;
+  }; }
+document.addEventListener('click', e => { const b = e.target.closest('[data-mssub]'); if (!b) return; e.stopPropagation(); S.mssub = b.dataset.mssub; renderList(); }, true);
+// show the three sections on the home-page folder card too
+{ const _rh2 = renderHome; renderHome = function () { _rh2(); const card = client() && $('#shelf .fcard[data-cat="pol"]'); if (!card || card.querySelector('.fsubs')) return;
+    const ds = msDocs(), s = document.createElement('span'); s.className = 'fsubs';
+    s.textContent = MS_SUBS.map(([k, n]) => `${n.replace('Safety ', '').replace(/^./, c => c.toUpperCase())} ${ds.filter(d => msSub(d) === k).length}`).join(' · ');
+    card.querySelector('b')?.after(s); }; }
