@@ -47,6 +47,11 @@ renderTool = function () {
   $('#tl-body').innerHTML = l.length ? `<div class="wk-list">${l.map(weekRow).join('')}</div>` : '<div class="empty-big"><b>Nothing due this week</b>Everything is up to date. Nice work.</div>';
 };
 
+// the phone tab bar's "To do" opens This week and counts it
+{ const _renderNav = renderNav;
+  renderNav = function () { _renderNav(); const n = weekItems().filter(o => o.k !== 'draft').length; $('#tb-n').textContent = n || '';
+    const on = S.view === 'tool' && S.tool === 'week', t = $('.tabbar [data-tab="week"]'); if (t) on ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current'); }; }
+
 // ---------- home page: quick actions, management system, this week ----------
 const MS_COLS = [['Policy', 'Statement of intent', 'The signed policy and who is responsible for what'], ['Arrangements', 'Safety arrangements', 'How each health and safety topic is managed'], ['Procedures', 'Safety procedures', 'Step-by-step safe ways of working']];
 function renderMS() {
@@ -76,7 +81,14 @@ function renderWeekCard() {
   box.innerHTML = `<div class="ch"><h3 style="margin:0">This week</h3>${l.length > max ? `<a class="more" href="#week">See all ${l.length}</a>` : ''}</div><p class="muted" style="margin:2px 0 10px;font-size:14px">${real.length ? `${ov ? `<b class="r">${ov} overdue</b> · ` : ''}${real.length - ov} due in the next 7 days` : 'Nothing overdue or due in the next 7 days.'}</p>${l.slice(0, max).map(weekRow).join('')}`;
 }
 const _renderHome = renderHome;
-renderHome = function () { _renderHome(); if (!client()) return; renderQuick(); renderMS(); renderWeekCard(); };
+renderHome = function () {
+  _renderHome(); if (!client()) return; renderQuick(); renderMS(); renderWeekCard();
+  // one to-do list, not two: "This week" replaces the old "Needs your attention" card
+  $('#dues')?.closest('.card')?.classList.add('hide');
+  const n = weekItems().filter(o => o.k !== 'draft').length, b = $('#att-btn');
+  b.textContent = n ? `See ${plural(n, 'thing')} to do this week` : 'Browse all documents';
+  b.onclick = () => { location.hash = n ? 'week' : 'all'; };
+};
 
 // ---------- photos ----------
 async function uploadPhotos(input, folderName) {
