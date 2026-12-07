@@ -13,12 +13,12 @@ const friendly = e => {
 
 // Client-branded sign-in page: portal.bluejai.co.uk/?c=1st-choice
 async function applyBranding() {
-  const slug = new URLSearchParams(location.search).get('c') || store.get('portal-client-slug');
-  if (!slug) return;
+  // Client colours only on that client's own link (?c=...); the plain address always shows Bluejai
+  const slug = new URLSearchParams(location.search).get('c');
+  if (!slug) { try { localStorage.removeItem('portal-client-slug'); } catch (_) {} return; }
   try {
     const { data } = await sb.rpc('branding', { s: slug });
     if (!data) return;
-    store.set('portal-client-slug', slug);
     const art = $('#lg-art'); art.classList.add('client');
     if (data.colour) art.style.background = `radial-gradient(120% 90% at 20% 10%, color-mix(in srgb, ${data.colour} 70%, #fff) 0, ${data.colour} 45%, color-mix(in srgb, ${data.colour} 70%, #000) 100%)`;
     if (data.logo_path) { $('#lg-logo').src = logoUrl(data.logo_path); $('#lg-logo').alt = data.name; $('#lg-logo-box').classList.remove('hide'); }
@@ -83,6 +83,19 @@ $('#f-newpw').addEventListener('submit', async e => {
   if ($('#npw').value !== $('#npw2').value) return err('#err-newpw', 'The two passwords don\'t match.');
   if ($('#npw').value.length < 10) return err('#err-newpw', 'Please use at least 10 characters.');
   try {
+    // A user who already has two-step sign-in must confirm a code before the password can change
+    const { data: al } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (al && al.nextLevel === 'aal2' && al.currentLevel !== 'aal2') {
+      const box = $('#npw-mfa'), c = $('#npwcode').value.trim();
+      if (box.classList.contains('hide') || !/^\d{6}$/.test(c)) {
+        err('#err-newpw', box.dataset.shown ? 'Please type the 6-digit code from your authenticator app.' : null);
+        box.dataset.shown = '1'; box.classList.remove('hide'); $('#npwcode').required = true; $('#npwcode').focus(); return;
+      }
+      const { data: fl, error: fe } = await sb.auth.mfa.listFactors(); if (fe) throw fe;
+      const f = fl.totp[0]; if (!f) throw new Error('No authenticator found. Please contact Amie to reset your two-step sign-in.');
+      const { error: ve } = await sb.auth.mfa.challengeAndVerify({ factorId: f.id, code: c }); if (ve) throw ve;
+      $('#npwcode').value = '';
+    }
     const { error } = await sb.auth.updateUser({ password: $('#npw').value }); if (error) throw error;
     history.replaceState(null, '', location.pathname + (new URLSearchParams(location.search).get('c') ? '?c=' + new URLSearchParams(location.search).get('c') : ''));
     toast('Password saved'); await afterPassword();

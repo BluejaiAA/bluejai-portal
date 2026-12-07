@@ -77,6 +77,11 @@
         <input id="npw" type="password" autocomplete="new-password" minlength="10" required>
         <label for="npw2">Type it again</label>
         <input id="npw2" type="password" autocomplete="new-password" minlength="10" required>
+        <div id="npw-mfa" class="hide">
+          <label for="npwcode">Code from your authenticator app</label>
+          <p class="muted" style="margin:0 0 6px">You already use two-step sign-in, so please confirm it's you with the 6-digit code for the Bluejai portal.</p>
+          <input id="npwcode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="123456">
+        </div>
         <p class="err hide" id="err-newpw" role="alert"></p>
         <button class="btn pri wide" type="submit">Save password</button>
       </form>
