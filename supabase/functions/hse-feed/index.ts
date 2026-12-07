@@ -15,7 +15,7 @@ const SECTORS: Record<string, { label: string; words: RegExp; guide: Item[] }> =
   },
   health: {
     label: "Health and care",
-    words: /\b(care home|hospice|hospital|nhs|nurs\w*|social care|care worker|patient|healthcare|health care|sharps|bed rail|residential care|domiciliary|people handling|hoist\w*|violence and aggression|legionella|scald\w*)\b/i,
+    words: /\b(care home|hospice|hospital|nhs|nurse|nurses|nursing home|social care|care worker|patient|healthcare|health care|sharps|bed rail|residential care|domiciliary|people handling|hoist\w*|violence and aggression|legionella|scald\w*)\b/i,
     guide: [
       { tag: "Guidance", title: "Health and social care services: HSE guidance", link: "https://www.hse.gov.uk/healthservices/" },
       { tag: "Guidance", title: "Moving and handling people in health and social care", link: "https://www.hse.gov.uk/healthservices/moving-handling.htm" },
@@ -58,7 +58,7 @@ function parse(xml: string) {
   for (const m of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
     const g = (t: string) => (m[1].match(new RegExp(`<${t}>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?</${t}>`)) ?? [])[1]?.trim() ?? "";
     const cats = [...m[1].matchAll(/<category>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/category>/g)].map((c) => c[1]).join(" ");
-    out.push({ title: fix(g("title")), link: g("link"), date: g("pubDate"), text: fix(`${g("title")} ${g("description")} ${cats}`) });
+    out.push({ title: fix(g("title")), link: g("link"), date: g("pubDate"), text: fix(`${g("title")} ${cats}`) });
   }
   return out;
 }
