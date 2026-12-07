@@ -1,0 +1,40 @@
+/* Additions for the live portal */
+.boot{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:var(--bg);color:var(--mute);z-index:50}
+.spin{width:36px;height:36px;border-radius:50%;border:4px solid var(--blue2);border-top-color:var(--blue);animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.muted{color:var(--mute)}
+.wide{width:100%}
+.err{background:color-mix(in srgb,var(--red) 12%,transparent);color:light-dark(#8a1c1c,#ffb4b4);border-radius:12px;padding:10px 12px;font-size:14px;margin:12px 0 0}
+.ok{background:var(--blue2);color:var(--ok);border-radius:12px;padding:10px 12px;font-size:14px;margin:12px 0 0}
+.lg-box form .btn.pri{margin-top:20px}
+.linkbtn{border:0;background:none;color:var(--ok);font:600 14px Montserrat,sans-serif;margin-top:12px;min-height:44px;padding:0;cursor:pointer;text-decoration:underline}
+.code1{font-size:28px!important;letter-spacing:.5em;text-align:center;font-weight:800;margin-top:14px}
+.steps{padding-left:20px;margin:6px 0 12px;font-size:15px}.steps li{margin:4px 0}
+.qr{display:grid;place-items:center;background:#fff;border-radius:18px;padding:12px;width:220px;height:220px;margin:6px auto 10px}
+.qr img{width:196px;height:196px}
+.lg-word{font-size:22px;font-weight:600;color:#fff;line-height:1.2}.lg-word b{font-weight:800}.lg-word small{display:block;font-size:14px;font-weight:500;color:#dce6f7;margin-top:4px}
+.lg-art.client .lg-word{display:none}
+.lg-art.client .lg-logo{display:inline-flex}
+.me{display:flex;align-items:center;gap:8px;font-size:14px;border:0;background:none;color:inherit;min-height:44px;cursor:pointer;font-family:inherit}
+.tl-btns{display:flex;gap:8px;flex-wrap:wrap}
+#signpage{min-height:100svh;background:var(--panel)}
+.sp-wrap{max-width:860px;margin:0 auto;padding:24px 16px 120px}
+.sp-wm{color:var(--navy);font-size:18px;margin-bottom:18px}
+.sp-wrap h1{font-size:clamp(26px,4vw,36px);margin-bottom:6px}
+.sp-bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);box-shadow:0 -6px 20px rgba(16,32,72,.12);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))}
+.sp-bar .btn{max-width:600px;display:flex;margin:0 auto}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;background:var(--bg);border-radius:16px;overflow:hidden;box-shadow:var(--sh)}
+.tbl th{text-align:left;background:var(--panel);padding:10px 12px;font-weight:700;font-size:13px;color:var(--mute)}
+.tbl td{padding:10px 12px;border-top:1px solid var(--line);vertical-align:middle}
+.tbl td .btn{min-height:36px;padding:0 12px;font-size:13px}
+.adm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px}
+.cl-card{background:var(--bg);border-radius:var(--r);box-shadow:var(--sh);padding:16px;display:grid;gap:8px}
+.cl-card img{height:44px;width:auto;max-width:200px;object-fit:contain;align-self:start}
+.dlg{max-height:calc(100svh - 32px);overflow-y:auto}
+.dlg select[multiple]{min-height:110px;padding:6px}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:500;margin-top:10px}
+.chk input{width:20px;min-height:20px;flex:none}
+.empty-big{padding:40px 20px;text-align:center;color:var(--mute);background:var(--panel);border-radius:18px}
+.empty-big b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
+.pill-btn{border:0;border-radius:999px;background:var(--panel);min-height:36px;padding:0 14px;font-weight:600;font-size:14px;cursor:pointer;color:var(--ink);font-family:inherit}
+.ver a{color:var(--ok);font-weight:600}

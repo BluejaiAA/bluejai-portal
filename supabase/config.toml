@@ -1,0 +1,17 @@
+# Used by the Supabase command-line tool when deploying the server functions
+project_id = "cbaajeskciqatjsqqilm"
+
+[functions.sign]
+verify_jwt = false   # staff sign links work without a login
+
+[functions.hse-feed]
+verify_jwt = false   # public HSE news
+
+[functions.reminders]
+verify_jwt = false   # protected by the CRON_SECRET header instead
+
+[functions.admin-users]
+verify_jwt = false   # checks the signed-in user itself (works with Supabase's newer key types)
+
+[functions.notify]
+verify_jwt = false   # checks the signed-in user itself

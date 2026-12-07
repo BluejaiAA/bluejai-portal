@@ -1,0 +1,130 @@
+// ===== Adviser tools: publish documents, visits, clients and sites, users, settings =====
+let picked = null;
+const folderOpts = sel => FOLDERS.filter(f => f.id !== 'up').map(f => `<option value="${f.id}" ${sel === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('');
+
+function renderUploadForm() {
+  const f = $('#up-form'); if (!picked) { f.classList.add('hide'); return; }
+  const nv = S.newVersionOf && DB.docs.find(d => d.id === S.newVersionOf);
+  const base = picked.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+  const fid = nv ? nv.folder_id : (S.view === 'folder' && S.cat !== 'up' ? S.cat : 'wks');
+  f.innerHTML = nv ? `<p class="ok" style="margin-top:0">New version of <b>${esc(nv.title)}</b></p><div class="two"><div><label for="u-ver">Version</label><input id="u-ver" value="${esc(String((parseFloat(nv.version) || 1) + 1).replace(/^(\d+)$/, '$1.0'))}"></div><div><label for="u-iss">Issued</label><input id="u-iss" type="date" value="${iso(todayD())}"></div></div><label for="u-rev">Review by</label><input id="u-rev" type="date" value="${iso(addD(365))}"><label class="chk"><input type="checkbox" id="u-notify" checked> Email client users that it's ready</label><button class="btn pri wide" type="submit" style="margin-top:12px">Publish new version</button><button class="btn wide" type="button" id="u-cancel" style="margin-top:8px">Cancel</button>`
+    : `<label for="u-title">Title</label><input id="u-title" value="${esc(base.charAt(0).toUpperCase() + base.slice(1))}"><label for="u-cat">Folder</label><select id="u-cat">${folderOpts(fid)}</select><div id="u-subw"><label for="u-sub">Section</label><select id="u-sub"><option value="">None</option><option>Policy</option><option>Arrangements</option><option>Procedures</option></select></div>${siteSelect('u-site', defSite())}<div class="two"><div><label for="u-ref">Reference</label><input id="u-ref" value="${esc(nextRef(fid, defSite()))}"></div><div><label for="u-ver">Version</label><input id="u-ver" value="1.0"></div></div><div class="two"><div><label for="u-iss">Issued</label><input id="u-iss" type="date" value="${iso(todayD())}"></div><div><label for="u-rev">Review by</label><input id="u-rev" type="date" value="${iso(addD(365))}"></div></div><label for="u-kind">Type</label><select id="u-kind"><option value="document">Document</option><option value="log">Live record or log</option><option value="draft">Draft for approval</option></select><label for="u-sum">What it covers (shown to the client)</label><input id="u-sum" placeholder="One line summary"><label class="chk"><input type="checkbox" id="u-notify" checked> Email client users that it's ready</label><button class="btn pri wide" type="submit" style="margin-top:12px">Publish to client</button><button class="btn wide" type="button" id="u-cancel" style="margin-top:8px">Cancel</button>`;
+  f.classList.remove('hide');
+  const subw = () => { const w = $('#u-subw'); if (w) w.classList.toggle('hide', $('#u-cat').value !== 'pol'); };
+  if ($('#u-cat')) { subw(); $('#u-cat').onchange = () => { subw(); $('#u-ref').value = nextRef($('#u-cat').value, siteVal('u-site')); }; }
+  if ($('#u-site')) $('#u-site').onchange = () => { $('#u-ref').value = nextRef($('#u-cat').value, siteVal('u-site')); };
+  $('#u-cancel').onclick = resetUpload;
+}
+function resetUpload() { picked = null; S.newVersionOf = null; $('#up-form').classList.add('hide'); $('#file').value = ''; $('#drop-t').innerHTML = 'Drag a file here or <label for="file">choose a file</label>'; }
+function adminPick(f) {
+  if (f.size > 50 * 1024 * 1024) { toast('That file is over 50 MB'); return; }
+  picked = f; $('#drop-t').textContent = `Selected: ${f.name} (${Math.max(1, Math.round(f.size / 1024))} KB)`; renderUploadForm(); const t = $('#u-title'); if (t) t.focus();
+}
+async function publishUpload(e) {
+  e.preventDefault(); if (!picked) return; const btn = e.submitter || $('#up-form button[type=submit]'); busy(btn, true, 'Publishing…');
+  try {
+    const f = picked, nv = S.newVersionOf && DB.docs.find(d => d.id === S.newVersionOf);
+    if (nv) {
+      if (nv.storage_path) must(await sb.from('document_versions').insert({ document_id: nv.id, version: nv.version, storage_path: nv.storage_path, file_name: nv.file_name, issued_on: nv.issued_on }));
+      const path = `${S.client}/${nv.id}/v${Date.now()}-${safeName(f.name)}`; await putFile(path, f);
+      must(await sb.from('documents').update({ storage_path: path, file_name: safeName(f.name), file_type: extOf(f.name), size_kb: Math.max(1, Math.round(f.size / 1024)), version: $('#u-ver').value.trim() || nv.version, issued_on: $('#u-iss').value || iso(todayD()), review_on: $('#u-rev').value || null, kind: nv.kind === 'draft' ? 'document' : nv.kind }).eq('id', nv.id));
+      if ($('#u-notify').checked) notify('document', nv.id); log(`${meName()} published ${nv.title} v${$('#u-ver').value}`);
+    } else {
+      const t = $('#u-title').value.trim(); if (!t) throw new Error('Give the document a title');
+      const id = uid(), path = `${S.client}/${id}/${safeName(f.name)}`; await putFile(path, f);
+      const cat = $('#u-cat').value;
+      must(await sb.from('documents').insert({ id, client_id: S.client, site_id: siteVal('u-site'), folder_id: cat, sub_group: cat === 'pol' ? ($('#u-sub').value || null) : null, title: t, ref: $('#u-ref').value.trim() || null, version: $('#u-ver').value.trim() || '1.0', summary: $('#u-sum').value.trim() || null, issued_on: $('#u-iss').value || iso(todayD()), review_on: $('#u-kind').value === 'log' ? null : ($('#u-rev').value || null), kind: $('#u-kind').value, storage_path: path, file_name: safeName(f.name), file_type: extOf(f.name), size_kb: Math.max(1, Math.round(f.size / 1024)), source: 'adviser', uploaded_by: S.me.id }));
+      if ($('#u-notify').checked && $('#u-kind').value !== 'draft') notify('document', id); log(`${meName()} published ${t}`);
+    }
+    toast('Published'); resetUpload(); await reload();
+  } catch (x) { fail(x, 'Publishing failed'); } finally { busy(btn, false); }
+}
+function editDocDialog(d) {
+  dialog('Edit document details', `<label for="ed-t">Title</label><input id="ed-t" value="${esc(d.title)}"><label for="ed-f">Folder</label><select id="ed-f">${folderOpts(d.folder_id)}</select><label for="ed-sub">Section (H&amp;S management system)</label><select id="ed-sub"><option value="">None</option>${['Policy', 'Arrangements', 'Procedures'].map(g => `<option ${d.sub_group === g ? 'selected' : ''}>${g}</option>`).join('')}</select>${siteSelect('ed-site', d.site_id)}<div class="two"><div><label for="ed-ref">Reference</label><input id="ed-ref" value="${esc(d.ref || '')}"></div><div><label for="ed-ver">Version</label><input id="ed-ver" value="${esc(d.version || '')}"></div></div><div class="two"><div><label for="ed-iss">Issued</label><input id="ed-iss" type="date" value="${d.issued_on || ''}"></div><div><label for="ed-rev">Review by</label><input id="ed-rev" type="date" value="${d.review_on || ''}"></div></div><label for="ed-kind">Type</label><select id="ed-kind">${[['document', 'Document'], ['log', 'Live record or log'], ['draft', 'Draft for approval']].map(([v, l]) => `<option value="${v}" ${d.kind === v ? 'selected' : ''}>${l}</option>`).join('')}</select><label for="ed-sum">What it covers</label><input id="ed-sum" value="${esc(d.summary || '')}">`, 'Save', async () => {
+    must(await sb.from('documents').update({ title: $('#ed-t').value.trim() || d.title, folder_id: $('#ed-f').value, sub_group: $('#ed-f').value === 'pol' ? ($('#ed-sub').value || null) : null, site_id: siteVal('ed-site'), ref: $('#ed-ref').value.trim() || null, version: $('#ed-ver').value.trim() || null, issued_on: $('#ed-iss').value || null, review_on: $('#ed-rev').value || null, kind: $('#ed-kind').value, summary: $('#ed-sum').value.trim() || null }).eq('id', d.id));
+    toast('Saved'); await reload();
+  });
+}
+
+// ---------- visits ----------
+const pad = n => String(n).padStart(2, '0');
+const localDT = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const localT = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+function visitDialog(v) {
+  const st = v ? new Date(v.starts_at) : (() => { const d = addD(14); d.setHours(9, 30); return d; })(), en = v ? new Date(v.ends_at) : (() => { const d = new Date(st); d.setHours(12, 30); return d; })();
+  const ag = (v?.agenda || []).map(a => a.who ? `${a.item} | ${a.who}` : a.item).join('\n');
+  dialog(v ? 'Edit visit' : 'Schedule a visit', `<label for="sv-type">Visit type</label><input id="sv-type" value="${esc(v?.visit_type || 'Safety MOT')}">${siteSelect('sv-site', v?.site_id ?? defSite())}<div class="two"><div><label for="sv-date">Date</label><input id="sv-date" type="date" value="${localDT(st)}"></div><div><label for="sv-loc">Location</label><input id="sv-loc" value="${esc(v?.location || client()?.address || '')}"></div></div><div class="two"><div><label for="sv-st">Start</label><input id="sv-st" type="time" value="${localT(st)}"></div><div><label for="sv-en">Finish</label><input id="sv-en" type="time" value="${localT(en)}"></div></div><label for="sv-ag">Agenda: one item per line. Add who should join after a | sign.</label><textarea id="sv-ag" placeholder="Workshop and yard walk-round | Bodyshop manager">${esc(ag)}</textarea><label class="chk"><input type="checkbox" id="sv-inv" checked> Email a calendar invite to the client and you</label>${v ? '<label class="chk"><input type="checkbox" id="sv-cancel"> Cancel this visit</label>' : ''}`, v ? 'Save' : 'Save and send invite', async () => {
+    if (v && $('#sv-cancel')?.checked) { must(await sb.from('visits').update({ status: 'cancelled' }).eq('id', v.id)); notify('visit_cancel', v.id); toast('Visit cancelled. Everyone has been told'); return reload(); }
+    const dt = $('#sv-date').value; if (!dt) throw new Error('Choose a date');
+    const [y, m, d] = dt.split('-').map(Number), [sh, sm] = ($('#sv-st').value || '09:30').split(':').map(Number), [eh, em] = ($('#sv-en').value || '12:30').split(':').map(Number);
+    const row = { client_id: S.client, site_id: siteVal('sv-site'), visit_type: $('#sv-type').value.trim() || 'Visit', starts_at: new Date(y, m - 1, d, sh, sm).toISOString(), ends_at: new Date(y, m - 1, d, eh, em).toISOString(), location: $('#sv-loc').value.trim() || null, agenda: $('#sv-ag').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const [item, who] = l.split('|').map(s => s.trim()); return who ? { item, who } : { item }; }) };
+    const saved = v ? must(await sb.from('visits').update(row).eq('id', v.id).select().single()) : must(await sb.from('visits').insert(row).select().single());
+    if ($('#sv-inv').checked) notify('visit', saved.id); log(`${meName()} ${v ? 'updated' : 'scheduled'} ${row.visit_type} for ${fmt(new Date(row.starts_at))}`);
+    toast($('#sv-inv').checked ? 'Saved. Calendar invites sent' : 'Saved'); await reload();
+  });
+}
+function writeUpDialog(v) {
+  const docs = mine().filter(d => d.folder_id === 'hse' || /visit/i.test(d.title));
+  dialog('Write up the visit', `<p class="muted" style="margin:0">${esc(v.visit_type)}, ${dlong(v.starts_at)}</p><label for="wu-did">What we did: one item per line</label><textarea id="wu-did">${esc((v.did || []).join('\n'))}</textarea><label for="wu-rep">Visit report</label><select id="wu-rep"><option value="">None</option>${docs.map(d => `<option value="${d.id}" ${v.report_document_id === d.id ? 'selected' : ''}>${esc(d.title)}</option>`).join('')}</select><p class="sample">Add actions agreed at this visit in the Action tracker and link them to this visit.</p>`, 'Save and mark done', async () => {
+    must(await sb.from('visits').update({ did: $('#wu-did').value.split('\n').map(s => s.trim()).filter(Boolean), report_document_id: $('#wu-rep').value || null, status: 'done' }).eq('id', v.id));
+    log(`${meName()} wrote up the ${v.visit_type}`); toast('Visit written up'); await reload();
+  });
+}
+
+// ---------- adviser pages ----------
+function renderAdmin(v) {
+  const B = $('#tl-btns'), Y = $('#tl-body');
+  if (v === 'clients') {
+    $('#tl-crumb').textContent = 'Clients and sites'; $('#tl-title').textContent = 'Clients and sites'; $('#tl-desc').textContent = 'Each client gets their own private health and safety file. Give each one a short sign-in link name, a logo and their sites.';
+    B.innerHTML = '<button class="btn pri" id="cl-add">Add a client</button>';
+    Y.innerHTML = `<div class="adm-grid">${CLIENTS.map(c => { const ss = ALLSITES.filter(s => s.client_id === c.id); return `<div class="cl-card">${c.logo_path ? `<img src="${esc(logoUrl(c.logo_path))}" alt="">` : ''}<b style="font-size:17px">${esc(c.name)}</b><span class="muted" style="font-size:14px">${esc(c.address || '')}</span><span style="font-size:14px">Sites: ${ss.map(s => esc(s.name)).join(', ') || 'none'}</span>${c.slug ? `<span style="font-size:13px" class="muted">Sign-in link: ${esc(location.origin + location.pathname)}?c=${esc(c.slug)}</span>` : ''}<div class="calbtns"><button class="btn" data-cledit="${c.id}">Edit</button><button class="btn" data-clopen="${c.id}">Open</button></div></div>`; }).join('') || '<div class="empty-big"><b>No clients yet</b>Add your first client to get started.</div>'}</div>`;
+    $('#cl-add').onclick = () => clientDialog();
+  }
+  if (v === 'people') {
+    const cl = client();
+    $('#tl-crumb').textContent = 'Users and access'; $('#tl-title').textContent = `Users: ${cl?.name || ''}`; $('#tl-desc').textContent = 'Invite people at this client and choose what they can do. Everyone sets up an authenticator app the first time they sign in.';
+    B.innerHTML = cl ? '<button class="btn pri" id="pu-add">Invite a user</button>' : '';
+    Y.innerHTML = cl ? `<div class="scroll"><table class="tbl"><tr><th>Name</th><th>Email</th><th>Access</th><th>Sites</th><th>App set up</th><th></th></tr>${DB.people.map(u => `<tr><td><b>${esc(u.full_name || '')}</b><br><small class="muted">${esc(u.job_title || '')}</small></td><td>${esc(u.email)}</td><td>${{ admin: 'Client admin', download: 'Can download', view: 'View only' }[u.access]}${u.access_expires ? `<br><small class="muted">Until ${fmtS(u.access_expires)}</small>` : ''}</td><td>${u.site_ids?.length ? u.site_ids.map(siteName).join(', ') : 'All'}</td><td id="mfa-${u.id}">…</td><td><button class="btn" data-puedit="${u.id}">Manage</button></td></tr>`).join('')}</table></div>${DB.people.length ? '' : '<div class="empty-big" style="margin-top:12px"><b>No users yet</b>Invite the director first and make them a client admin.</div>'}<h3 style="margin:22px 0 6px">What each level can do</h3><p class="muted" style="margin:0">Client admin: everything, including staff, training, actions and sign-off. Can download: read, download, upload, report accidents and send requests. View only: read and send requests.</p>` : '<div class="empty-big"><b>Choose a client first</b></div>';
+    if (cl) { $('#pu-add').onclick = () => userDialog(); if (DB.people.length) sb.functions.invoke('admin-users', { body: { action: 'list_factors', user_ids: DB.people.map(p => p.id) } }).then(({ data }) => { for (const [id, ok] of Object.entries(data?.factors || {})) { const c = $('#mfa-' + id); if (c) c.innerHTML = ok ? '<span class="st ok">Yes</span>' : '<span class="st soon">Not yet</span>'; } }); }
+  }
+  if (v === 'settings') {
+    $('#tl-crumb').textContent = 'Settings'; $('#tl-title').textContent = 'Your details'; $('#tl-desc').textContent = 'Shown to clients across the portal and used for emails.';
+    Y.innerHTML = `<div class="card" style="max-width:560px"><label for="st-n">Your name</label><input id="st-n" value="${esc(SET.adviser_name || '')}"><label for="st-e">Email for requests and alerts</label><input id="st-e" type="email" value="${esc(SET.adviser_email || '')}"><label for="st-p">Phone</label><input id="st-p" value="${esc(SET.adviser_phone || '')}"><label for="st-u">Portal web address</label><input id="st-u" value="${esc(SET.portal_url || '')}"><button class="btn pri" id="st-save" style="margin-top:14px">Save</button></div>`;
+    $('#st-save').onclick = async () => { try { must(await sb.from('settings').update({ adviser_name: $('#st-n').value.trim(), adviser_email: $('#st-e').value.trim(), adviser_phone: $('#st-p').value.trim(), portal_url: $('#st-u').value.trim() }).eq('id', 1)); const st = await sb.from('settings').select('*').eq('id', 1).single(); SET = st.data; toast('Saved'); render(); } catch (e) { fail(e); } };
+  }
+}
+
+function clientDialog(c = {}) {
+  const ss = ALLSITES.filter(s => s.client_id === c.id);
+  dialog(c.id ? 'Edit client' : 'Add a client', `<label for="cd-n">Business name</label><input id="cd-n" value="${esc(c.name || '')}"><label for="cd-a">Main address</label><input id="cd-a" value="${esc(c.address || '')}"><div class="two"><div><label for="cd-s">Sign-in link name</label><input id="cd-s" value="${esc(c.slug || '')}" placeholder="e.g. 1st-choice"></div><div><label for="cd-p">Reference prefix</label><input id="cd-p" value="${esc(c.ref_prefix || '')}" placeholder="e.g. 1CAR"></div></div><label for="cd-c">Brand colour</label><input id="cd-c" type="color" value="${esc(c.brand_colour || '#5D287A')}" style="height:44px;padding:4px"><label for="cd-l">Logo (PNG or JPG)</label><input id="cd-l" type="file" accept="image/png,image/jpeg,image/webp"><label for="cd-sites">Sites: one per line, with a short code after a | sign</label><textarea id="cd-sites" placeholder="Cardiff | CF\nYeovil | YV">${esc(ss.map(s => s.ref_code ? `${s.name} | ${s.ref_code}` : s.name).join('\n'))}</textarea>`, 'Save', async () => {
+    const n = $('#cd-n').value.trim(); if (!n) throw new Error('Enter the business name');
+    const slug = $('#cd-s').value.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '') || null;
+    const row = { name: n, address: $('#cd-a').value.trim() || null, slug, ref_prefix: $('#cd-p').value.trim().toUpperCase() || null, brand_colour: $('#cd-c').value };
+    const saved = c.id ? must(await sb.from('clients').update(row).eq('id', c.id).select().single()) : must(await sb.from('clients').insert(row).select().single());
+    const lf = $('#cd-l').files[0];
+    if (lf) { const p = `${saved.id}/logo-${Date.now()}.${extOf(lf.name)}`; const { error } = await sb.storage.from('logos').upload(p, lf, { upsert: true, contentType: lf.type }); if (error) throw error; must(await sb.from('clients').update({ logo_path: p }).eq('id', saved.id)); }
+    const lines = $('#cd-sites').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const [name, code] = l.split('|').map(s => s.trim()); return { name, ref_code: code ? code.toUpperCase() : null }; });
+    for (const l of lines) { const ex = ss.find(s => s.name.toLowerCase() === l.name.toLowerCase()); if (ex) await sb.from('sites').update({ ref_code: l.ref_code }).eq('id', ex.id); else must(await sb.from('sites').insert({ client_id: saved.id, ...l })); }
+    for (const s of ss) if (!lines.some(l => l.name.toLowerCase() === s.name.toLowerCase())) await sb.from('sites').delete().eq('id', s.id);
+    await loadBase(); if (!S.client) S.client = saved.id; fillClientSwitch(); toast('Saved'); render();
+  });
+}
+function userDialog(u) {
+  const ss = DB.sites.length ? ALLSITES.filter(s => s.client_id === S.client) : [];
+  const sitesHtml = ss.length > 1 ? `<label>Sites they can see</label>${ss.map(s => `<label class="chk"><input type="checkbox" data-usite="${s.id}" ${!u || !u.site_ids?.length || u.site_ids.includes(s.id) ? 'checked' : ''}> ${esc(s.name)}</label>`).join('')}` : '';
+  const access = `<label for="us-a">Access</label><select id="us-a">${[['admin', 'Client admin: can manage everything'], ['download', 'Can download, upload and report'], ['view', 'View only']].map(([v, l]) => `<option value="${v}" ${(u?.access || 'download') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  const pickSites = () => { const all = $$('[data-usite]'); const on = all.filter(x => x.checked).map(x => x.dataset.usite); return !all.length || on.length === all.length ? null : on; };
+  if (!u) return dialog('Invite a user', `<label for="us-n">Name</label><input id="us-n"><label for="us-j">Job title</label><input id="us-j" placeholder="e.g. Director"><label for="us-e">Email</label><input id="us-e" type="email">${access}${sitesHtml}<label for="us-x">Access ends (optional, e.g. for an insurer)</label><input id="us-x" type="date">`, 'Send invite', async () => {
+    const { data, error } = await sb.functions.invoke('admin-users', { body: { action: 'invite', email: $('#us-e').value.trim(), full_name: $('#us-n').value.trim(), job_title: $('#us-j').value.trim(), client_id: S.client, access: $('#us-a').value, site_ids: pickSites(), access_expires: $('#us-x').value || null } });
+    if (error || data?.error) throw new Error(data?.error || error.message);
+    toast('Invite sent'); await reload();
+  });
+  dialog(`Manage ${u.full_name || u.email}`, `<label for="us-n">Name</label><input id="us-n" value="${esc(u.full_name || '')}"><label for="us-j">Job title</label><input id="us-j" value="${esc(u.job_title || '')}">${access}${sitesHtml}<label for="us-x">Access ends (optional)</label><input id="us-x" type="date" value="${u.access_expires || ''}"><div class="calbtns" style="margin-top:14px"><button class="btn" type="button" id="us-resend">Send password link</button><button class="btn" type="button" id="us-mfa">Reset authenticator app</button><button class="btn" type="button" id="us-del">Remove user</button></div>`, 'Save', async () => {
+    const { data, error } = await sb.functions.invoke('admin-users', { body: { action: 'update', user_id: u.id, full_name: $('#us-n').value.trim(), job_title: $('#us-j').value.trim(), access: $('#us-a').value, site_ids: pickSites(), access_expires: $('#us-x').value || '' } });
+    if (error || data?.error) throw new Error(data?.error || error.message); toast('Saved'); await reload();
+  });
+  const act = async (action, msg) => { const { data, error } = await sb.functions.invoke('admin-users', { body: { action, user_id: u.id } }); if (error || data?.error) return toast(data?.error || error.message); toast(msg); close(); await reload(); };
+  $('#us-resend').onclick = () => act('resend', 'Password link sent');
+  $('#us-mfa').onclick = () => act('reset_mfa', 'Reset. They will set up the app again next time they sign in');
+  $('#us-del').onclick = () => { if ($('#us-del').dataset.sure) act('remove', 'User removed'); else { $('#us-del').dataset.sure = '1'; $('#us-del').textContent = 'Tap again to remove'; } };
+}

@@ -1,0 +1,138 @@
+// Emails sent when something happens in the portal.
+// The app calls this after saving: { type, id }
+import { admin, caller, clientEmails, cors, esc, json, layout, sendEmail, settings, ukDate, ukTime } from "../_shared/util.ts";
+
+function ics(v: { id: string; starts_at: string; ends_at: string; visit_type: string; location: string | null; agenda: { item: string }[] },
+  client: string, organiser: { name: string; email: string }, attendees: string[], method = "REQUEST") {
+  const f = (d: string) => new Date(d).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const desc = `Health and safety visit with ${organiser.name}.\\n\\nAgenda:\\n` + v.agenda.map((a, i) => `${i + 1}. ${a.item}`).join("\\n");
+  return [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Bluejai//Portal//EN", `METHOD:${method}`, "BEGIN:VEVENT",
+    `UID:visit-${v.id}@bluejai.co.uk`, `DTSTAMP:${f(new Date().toISOString())}`, `DTSTART:${f(v.starts_at)}`, `DTEND:${f(v.ends_at)}`,
+    `SUMMARY:${v.visit_type} with Bluejai Safety Solutions (${client})`, `LOCATION:${(v.location ?? "").replace(/,/g, "\\,")}`,
+    `DESCRIPTION:${desc.replace(/,/g, "\\,")}`, `ORGANIZER;CN=${organiser.name}:mailto:${organiser.email}`,
+    ...attendees.map((a) => `ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:${a}`),
+    `STATUS:${method === "CANCEL" ? "CANCELLED" : "CONFIRMED"}`, "SEQUENCE:" + Math.floor(Date.now() / 60000), "END:VEVENT", "END:VCALENDAR",
+  ].join("\r\n");
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const me = await caller(req);
+  if (!me || me.aal !== "aal2") return json({ error: "Not signed in" }, 401);
+  const { type, id } = await req.json().catch(() => ({}));
+  const sb = admin();
+  const s = await settings();
+  const isAdviser = me.role === "adviser";
+  const allowed = (clientId: string) => isAdviser || me.client_id === clientId;
+  const clientName = async (cid: string) => (await sb.from("clients").select("name").eq("id", cid).single()).data?.name ?? "";
+
+  try {
+    switch (type) {
+      case "request": {   // client -> Amie
+        const { data: r } = await sb.from("requests").select("*").eq("id", id).single();
+        if (!r || !allowed(r.client_id)) return json({ error: "Not found" }, 404);
+        const cn = await clientName(r.client_id);
+        if (!isAdviser) {
+          await sendEmail([s.email], `New request from ${cn}: ${r.about}`,
+            layout(`New request from ${cn}`, `<p><b>${esc(me.full_name)}</b> (${esc(me.email)}) sent a request about <b>${esc(r.about)}</b>:</p><blockquote style="margin:0;padding:10px 14px;background:#f4f7fb;border-radius:10px">${esc(r.message).replace(/\n/g, "<br>")}</blockquote>`,
+              { text: "Open in the portal", url: `${s.url}/#requests` }), { replyTo: me.email });
+        }
+        return json({ ok: true });
+      }
+      case "request_reply": {   // Amie -> person who asked
+        if (!isAdviser) return json({ error: "Not allowed" }, 403);
+        const { data: r } = await sb.from("requests").select("*, profiles:created_by(email, full_name)").eq("id", id).single();
+        const to = (r as any)?.profiles?.email;
+        if (to) await sendEmail([to], `Update on your request: ${r.about}`,
+          layout("Your request has been updated", `<p>${esc(s.name)} has updated your request about <b>${esc(r.about)}</b>. It is now <b>${r.status === "done" ? "done" : r.status === "progress" ? "in hand" : "new"}</b>.</p>${r.reply ? `<blockquote style="margin:0;padding:10px 14px;background:#f4f7fb;border-radius:10px">${esc(r.reply)}</blockquote>` : ""}`,
+            { text: "View in the portal", url: `${s.url}/#requests` }), { replyTo: s.email });
+        return json({ ok: true });
+      }
+      case "upload": {   // client -> Amie
+        const { data: d } = await sb.from("documents").select("*").eq("id", id).single();
+        if (!d || !allowed(d.client_id)) return json({ error: "Not found" }, 404);
+        const cn = await clientName(d.client_id);
+        await sendEmail([s.email], `${cn} sent you a document: ${d.title}`,
+          layout(`New upload from ${cn}`, `<p><b>${esc(me.full_name)}</b> uploaded <b>${esc(d.title)}</b>${d.summary ? `:<br>${esc(d.summary)}` : "."}</p>`,
+            { text: "Review and file it", url: `${s.url}/#f-up` }), { replyTo: me.email });
+        return json({ ok: true });
+      }
+      case "incident": {   // client -> Amie (urgent if RIDDOR)
+        const { data: i } = await sb.from("incidents").select("*").eq("id", id).single();
+        if (!i || !allowed(i.client_id)) return json({ error: "Not found" }, 404);
+        const cn = await clientName(i.client_id);
+        await sendEmail([s.email], `${i.riddor ? "URGENT, possible RIDDOR: " : ""}${i.incident_type} reported at ${cn}`,
+          layout(`${i.incident_type} reported at ${cn}`, `${i.riddor ? `<p style="background:#ffe1e1;color:#8a1c1c;padding:10px 14px;border-radius:10px"><b>This may be reportable under RIDDOR.</b> Check the reporting deadline.</p>` : ""}
+            <p><b>When:</b> ${ukDate(i.occurred_on)}<br><b>Where:</b> ${esc(i.location)}<br><b>Injury:</b> ${esc(i.injury)}<br><b>Reported by:</b> ${esc(me.full_name)} (${esc(me.email)})</p><p>${esc(i.description).replace(/\n/g, "<br>")}</p>`,
+            { text: "Open in the portal", url: `${s.url}/#accidents` }), { replyTo: me.email });
+        return json({ ok: true });
+      }
+      case "document": {   // Amie published a document -> client users
+        if (!isAdviser) return json({ error: "Not allowed" }, 403);
+        const { data: d } = await sb.from("documents").select("*").eq("id", id).single();
+        if (!d) return json({ error: "Not found" }, 404);
+        const to = await clientEmails(d.client_id);
+        await sendEmail(to, `New document ready: ${d.title}`,
+          layout("A new document is ready", `<p>${esc(s.name)} has published <b>${esc(d.title)}</b> (${esc(d.ref ?? "")}, version ${esc(d.version ?? "")}) in your health and safety file.</p>`,
+            { text: "Open the document", url: `${s.url}/#doc-${d.id}` }), { replyTo: s.email });
+        return json({ ok: true, sent: to.length });
+      }
+      case "ask": {   // Amie asked the client for a document
+        if (!isAdviser) return json({ error: "Not allowed" }, 403);
+        const { data: a } = await sb.from("asks").select("*").eq("id", id).single();
+        if (!a) return json({ error: "Not found" }, 404);
+        await sendEmail(await clientEmails(a.client_id), `Amie has asked for: ${a.title}`,
+          layout("A document is needed", `<p>${esc(s.name)} has asked you to upload <b>${esc(a.title)}</b>${a.due_on ? ` by <b>${ukDate(a.due_on)}</b>` : ""}.</p>${a.reason ? `<p>${esc(a.reason)}</p>` : ""}`,
+            { text: "Upload it now", url: `${s.url}/#f-up` }), { replyTo: s.email });
+        return json({ ok: true });
+      }
+      case "visit": case "visit_cancel": {   // calendar invite to client users and Amie
+        if (!isAdviser) return json({ error: "Not allowed" }, 403);
+        const { data: v } = await sb.from("visits").select("*").eq("id", id).single();
+        if (!v) return json({ error: "Not found" }, 404);
+        const cn = await clientName(v.client_id);
+        const to = await clientEmails(v.client_id);
+        const method = type === "visit_cancel" ? "CANCEL" : "REQUEST";
+        const cal = ics(v, cn, { name: s.name, email: s.email }, [...to, s.email], method);
+        const att = [{ filename: "visit.ics", content: btoa(unescape(encodeURIComponent(cal))), content_type: `text/calendar; method=${method}` }];
+        const when = `${ukDate(v.starts_at)}, ${ukTime(v.starts_at)} to ${ukTime(v.ends_at)}`;
+        const body = method === "CANCEL" ? `<p>The ${esc(v.visit_type)} on <b>${when}</b> has been cancelled. ${esc(s.name)} will be in touch to rearrange.</p>`
+          : `<p>Your next visit with ${esc(s.name)} is booked for <b>${when}</b>.</p><p><b>What we'll cover</b></p><ol>${(v.agenda ?? []).map((a: { item: string; who?: string }) => `<li>${esc(a.item)}${a.who ? ` <span style="color:#56607a">(${esc(a.who)})</span>` : ""}</li>`).join("")}</ol><p>The calendar invite is attached. Accept it to add the visit to your diary.</p>`;
+        await sendEmail([...to, s.email], `${method === "CANCEL" ? "Cancelled: " : ""}${v.visit_type} with Bluejai, ${when}`,
+          layout(method === "CANCEL" ? "Visit cancelled" : `${v.visit_type} booked`, body, { text: "See the visit", url: `${s.url}/#visits` }),
+          { replyTo: s.email, attachments: att });
+        return json({ ok: true });
+      }
+      case "signoff": {   // send read-and-sign links to staff
+        const { data: so } = await sb.from("signoffs").select("*, documents(title)").eq("id", id).single();
+        if (!so || !(isAdviser || (me.client_id === so.client_id && me.access === "admin"))) return json({ error: "Not allowed" }, 403);
+        const cn = await clientName(so.client_id);
+        const { data: people } = await sb.from("signoff_people").select("id, name, token, signed_at, staff(email), profiles:user_id(email)").eq("signoff_id", id);
+        let n = 0;
+        for (const p of people ?? []) {
+          if (p.signed_at) continue;
+          const em = (p as any).staff?.email || (p as any).profiles?.email;
+          if (!em) continue;
+          const ok = await sendEmail([em], `Please read and sign: ${(so as any).documents?.title}`,
+            layout("Please read and sign", `<p>Hello ${esc(p.name)},</p><p>${esc(cn)} has asked you to read <b>${esc((so as any).documents?.title)}</b> and confirm you understand it.</p><p>It only takes a minute and works on your phone.</p>`,
+              { text: "Read and sign", url: `${s.url}/#sign-${p.token}` }));
+          if (ok) { n++; await sb.from("signoff_people").update({ reminded_at: new Date().toISOString() }).eq("id", p.id); }
+        }
+        return json({ ok: true, sent: n });
+      }
+      case "contractor_link": {   // ask a contractor for their paperwork
+        const { data: c } = await sb.from("contractors").select("*").eq("id", id).single();
+        if (!c || !allowed(c.client_id) || !c.email) return json({ error: "No email for this contractor" }, 400);
+        const cn = await clientName(c.client_id);
+        await sendEmail([c.email], `${cn}: paperwork needed before you start`,
+          layout("Paperwork needed before you start", `<p>Before you start work at <b>${esc(cn)}</b>${c.work ? ` (${esc(c.work)})` : ""}, please email your <b>risk assessment and method statement (RAMS)</b> and your <b>public liability insurance certificate</b> to ${esc(s.email)}.</p><p>You'll also be given a short site induction when you arrive.</p>`), { replyTo: s.email });
+        return json({ ok: true });
+      }
+      default:
+        return json({ error: "Unknown type" }, 400);
+    }
+  } catch (e) {
+    return json({ error: String(e) }, 500);
+  }
+});

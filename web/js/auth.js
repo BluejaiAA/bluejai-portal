@@ -1,0 +1,113 @@
+// ===== Sign-in, two-step (authenticator app), passwords, staff sign page =====
+const steps = ['#f-pass', '#f-code', '#f-enrol', '#f-newpw', '#f-forgot'];
+function showStep(id) { steps.forEach(s => $(s).classList.toggle('hide', s !== id)); $('#boot').classList.add('hide'); $('#app').classList.add('hide'); $('#signpage').classList.add('hide'); $('#login').classList.remove('hide'); const f = $(id).querySelector('input'); if (f) setTimeout(() => f.focus(), 50); }
+function err(id, msg) { const e = $(id); if (!msg) { e.classList.add('hide'); return; } e.textContent = msg; e.classList.remove('hide'); }
+const friendly = e => {
+  const m = (e?.message || String(e)).toLowerCase();
+  if (m.includes('invalid login')) return 'That email and password don\'t match. Check them and try again.';
+  if (m.includes('invalid totp') || m.includes('invalid mfa') || m.includes('code')) return 'That code didn\'t work. Codes change every 30 seconds, so try the latest one.';
+  if (m.includes('rate')) return 'Too many attempts. Please wait a minute and try again.';
+  if (m.includes('password should')) return 'Please choose a longer password (at least 10 characters).';
+  return e?.message || 'Something went wrong. Please try again.';
+};
+
+// Client-branded sign-in page: portal.bluejai.co.uk/?c=1st-choice
+async function applyBranding() {
+  const slug = new URLSearchParams(location.search).get('c') || store.get('portal-client-slug');
+  if (!slug) return;
+  try {
+    const { data } = await sb.rpc('branding', { s: slug });
+    if (!data) return;
+    store.set('portal-client-slug', slug);
+    const art = $('#lg-art'); art.classList.add('client');
+    if (data.colour) art.style.background = `radial-gradient(120% 90% at 20% 10%, color-mix(in srgb, ${data.colour} 70%, #fff) 0, ${data.colour} 45%, color-mix(in srgb, ${data.colour} 70%, #000) 100%)`;
+    if (data.logo_path) { $('#lg-logo').src = logoUrl(data.logo_path); $('#lg-logo').alt = data.name; $('#lg-logo-box').classList.remove('hide'); }
+    document.title = `${data.name} | Health & Safety File`;
+  } catch (_) {}
+}
+
+async function afterPassword() {
+  const { data, error } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (error) throw error;
+  if (data.currentLevel === 'aal2') return enterApp();
+  if (data.nextLevel === 'aal2') return showStep('#f-code');
+  return startEnrol();
+}
+
+async function startEnrol() {
+  showStep('#f-enrol'); $('#qr').innerHTML = '<div class="spin"></div>';
+  try {
+    const { data: fl } = await sb.auth.mfa.listFactors();
+    for (const f of (fl?.all || []).filter(f => f.status !== 'verified')) await sb.auth.mfa.unenroll({ factorId: f.id });
+    const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Bluejai portal ' + new Date().toISOString().slice(0, 10) });
+    if (error) throw error;
+    $('#f-enrol').dataset.factor = data.id;
+    $('#qr').innerHTML = `<img src="${data.totp.qr_code}" alt="QR code to scan with your authenticator app">`;
+    $('#secret').textContent = data.totp.secret;
+  } catch (e) { err('#err-enrol', friendly(e)); }
+}
+
+$('#f-pass').addEventListener('submit', async e => {
+  e.preventDefault(); err('#err-pass'); const b = $('#b-pass'); busy(b, true, 'Signing in…');
+  try {
+    const { error } = await sb.auth.signInWithPassword({ email: $('#email').value.trim(), password: $('#pw').value });
+    if (error) throw error; $('#pw').value = ''; await afterPassword();
+  } catch (x) { err('#err-pass', friendly(x)); } finally { busy(b, false); }
+});
+
+$('#f-code').addEventListener('submit', async e => {
+  e.preventDefault(); err('#err-code');
+  try {
+    const { data: fl, error: fe } = await sb.auth.mfa.listFactors(); if (fe) throw fe;
+    const f = fl.totp[0]; if (!f) return startEnrol();
+    const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: f.id, code: $('#code').value.trim() });
+    if (error) throw error; $('#code').value = ''; await enterApp();
+  } catch (x) { err('#err-code', friendly(x)); $('#code').select(); }
+});
+$('#code-help').onclick = () => err('#err-code', `If you've lost or changed your phone, contact ${SET.adviser_name || 'Amie'} on ${SET.adviser_phone || '07823 884736'} or ${SET.adviser_email || 'amie@bluejai.co.uk'}. She can reset it so you can set up the app again.`);
+
+$('#f-enrol').addEventListener('submit', async e => {
+  e.preventDefault(); err('#err-enrol');
+  try {
+    const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: $('#f-enrol').dataset.factor, code: $('#code2').value.trim() });
+    if (error) throw error; $('#code2').value = ''; toast('Two-step sign-in is set up'); await enterApp();
+  } catch (x) { err('#err-enrol', friendly(x)); }
+});
+
+$('#f-newpw').addEventListener('submit', async e => {
+  e.preventDefault(); err('#err-newpw');
+  if ($('#npw').value !== $('#npw2').value) return err('#err-newpw', 'The two passwords don\'t match.');
+  if ($('#npw').value.length < 10) return err('#err-newpw', 'Please use at least 10 characters.');
+  try {
+    const { error } = await sb.auth.updateUser({ password: $('#npw').value }); if (error) throw error;
+    history.replaceState(null, '', location.pathname + (new URLSearchParams(location.search).get('c') ? '?c=' + new URLSearchParams(location.search).get('c') : ''));
+    toast('Password saved'); await afterPassword();
+  } catch (x) { err('#err-newpw', friendly(x)); }
+});
+
+$('#forgot').onclick = () => { $('#femail').value = $('#email').value; showStep('#f-forgot'); };
+$('#back-login').onclick = () => showStep('#f-pass');
+$('#f-forgot').addEventListener('submit', async e => {
+  e.preventDefault();
+  try { await sb.auth.resetPasswordForEmail($('#femail').value.trim(), { redirectTo: location.origin + location.pathname + '?welcome=1' }); } catch (_) {}
+  $('#ok-forgot').classList.remove('hide');
+});
+
+async function signOut() { await sb.auth.signOut(); location.hash = ''; location.reload(); }
+
+// ---- staff read-and-sign page (link from email, no login) ----
+async function showSignPage(token) {
+  $('#boot').classList.add('hide'); $('#signpage').classList.remove('hide');
+  const fn = `${CFG.supabaseUrl}/functions/v1/sign`;
+  const hdr = { apikey: CFG.supabaseAnonKey, Authorization: `Bearer ${CFG.supabaseAnonKey}`, 'Content-Type': 'application/json' };
+  try {
+    const r = await (await fetch(`${fn}?t=${encodeURIComponent(token)}`, { headers: hdr })).json();
+    if (!r.ok) { $('#sp-title').textContent = 'This link has expired'; $('#sp-sub').textContent = 'Ask your manager to send it again.'; $('#sp-sign').classList.add('hide'); return; }
+    $('#sp-title').textContent = r.title; $('#sp-sub').textContent = `Hello ${r.name}. ${r.client} has asked you to read this document and confirm you understand it.`;
+    if (r.url) await renderFile({ blob: r.url, file_type: r.file_type, title: r.title }, $('#sp-pages'), { textContent: '' });
+    else $('#sp-pages').innerHTML = '<div class="empty-big">The document will be shown here.</div>';
+    const done = () => { $('#sp-sign').classList.add('hide'); const d = $('#sp-done'); d.textContent = 'Thank you. Your signature has been recorded.'; d.classList.remove('hide'); };
+    if (r.signed) done();
+    $('#sp-sign').onclick = async () => { busy($('#sp-sign'), true, 'Saving…'); const x = await (await fetch(fn, { method: 'POST', headers: hdr, body: JSON.stringify({ t: token }) })).json(); if (x.ok) done(); else busy($('#sp-sign'), false); };
+  } catch (e) { $('#sp-title').textContent = 'Something went wrong'; $('#sp-sub').textContent = 'Please try the link again.'; }
+}

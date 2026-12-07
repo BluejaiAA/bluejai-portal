@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Health &amp; Safety File | Bluejai</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="live.css">
+</head>
+<body>
+
+<!-- ============ LOADING ============ -->
+<div id="boot" class="boot"><div class="spin" aria-hidden="true"></div><p>Opening your health and safety file…</p></div>
+
+<!-- ============ SIGN-IN SCREENS ============ -->
+<section id="login" class="hide">
+  <div class="lg-art" id="lg-art">
+    <div class="lg-mid">
+      <span class="lg-logo hide" id="lg-logo-box"><img id="lg-logo" alt=""></span>
+      <div class="lg-word" id="lg-word"><b>Bluejai</b> Safety Solutions<small>Safe people. Stronger businesses.</small></div>
+      <h1>Health &amp; Safety File</h1>
+    </div>
+    <div class="lg-by">Provided by <b>Bluejai Safety Solutions</b></div>
+  </div>
+  <div class="lg-form">
+    <div class="lg-box">
+      <!-- step: email + password -->
+      <form id="f-pass" autocomplete="on">
+        <h2>Sign in</h2>
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="username" required>
+        <label for="pw">Password</label>
+        <input id="pw" type="password" autocomplete="current-password" required>
+        <p class="err hide" id="err-pass" role="alert"></p>
+        <button class="btn pri wide" type="submit" id="b-pass">Continue</button>
+        <button class="linkbtn" type="button" id="forgot">Forgotten your password?</button>
+      </form>
+      <!-- step: code from authenticator app -->
+      <form id="f-code" class="hide" autocomplete="off">
+        <h2>Enter your code</h2>
+        <p class="muted">Open your authenticator app and type the 6-digit code for the Bluejai portal.</p>
+        <input id="code" class="code1" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" aria-label="6-digit code" required>
+        <p class="err hide" id="err-code" role="alert"></p>
+        <button class="btn pri wide" type="submit">Verify and sign in</button>
+        <button class="linkbtn" type="button" id="code-help">Lost your phone?</button>
+      </form>
+      <!-- step: set up authenticator app -->
+      <form id="f-enrol" class="hide" autocomplete="off">
+        <h2>Set up two-step sign-in</h2>
+        <ol class="steps">
+          <li>Install <b>Microsoft Authenticator</b> or <b>Google Authenticator</b> on your phone.</li>
+          <li>In the app, add an account and scan this code.</li>
+          <li>Type the 6-digit code the app shows.</li>
+        </ol>
+        <div class="qr" id="qr"></div>
+        <details class="muted"><summary>Can't scan it?</summary><p>Choose "enter a setup key" in the app and type: <code id="secret"></code></p></details>
+        <input id="code2" class="code1" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" aria-label="6-digit code" required>
+        <p class="err hide" id="err-enrol" role="alert"></p>
+        <button class="btn pri wide" type="submit">Finish set-up</button>
+      </form>
+      <!-- step: choose password (invite or reset link) -->
+      <form id="f-newpw" class="hide" autocomplete="on">
+        <h2>Choose your password</h2>
+        <p class="muted">Use at least 10 characters. A short phrase is easy to remember and hard to guess.</p>
+        <label for="npw">New password</label>
+        <input id="npw" type="password" autocomplete="new-password" minlength="10" required>
+        <label for="npw2">Type it again</label>
+        <input id="npw2" type="password" autocomplete="new-password" minlength="10" required>
+        <p class="err hide" id="err-newpw" role="alert"></p>
+        <button class="btn pri wide" type="submit">Save password</button>
+      </form>
+      <!-- step: forgotten password -->
+      <form id="f-forgot" class="hide">
+        <h2>Reset your password</h2>
+        <p class="muted">Enter your email and we'll send you a link to choose a new password.</p>
+        <label for="femail">Email</label>
+        <input id="femail" type="email" autocomplete="username" required>
+        <p class="ok hide" id="ok-forgot" role="status">If that email has an account, a reset link is on its way. Check your inbox.</p>
+        <button class="btn pri wide" type="submit">Send reset link</button>
+        <button class="linkbtn" type="button" id="back-login">Back to sign in</button>
+      </form>
+      <div class="lock"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Secure two-step sign-in</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ STAFF READ-AND-SIGN PAGE (no login) ============ -->
+<section id="signpage" class="hide">
+  <div class="sp-wrap">
+    <div class="wm sp-wm"><b>Bluejai</b> Safety Solutions</div>
+    <h1 id="sp-title">Read and sign</h1>
+    <p class="muted" id="sp-sub"></p>
+    <div class="pages" id="sp-pages"></div>
+    <div class="sp-bar"><button class="btn pri wide" id="sp-sign">I have read and understood this document</button><p class="ok hide" id="sp-done" role="status"></p></div>
+  </div>
+</section>
+
+<!-- ============ APP ============ -->
+<div id="app" class="hide">
+<header class="top">
+  <a class="brand" href="#home" aria-label="Portal home"><span class="wm"><b>Bluejai</b> Client Portal</span></a>
+  <div class="gsearch" role="search">
+    <label class="gs-in"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="gs" type="search" autocomplete="off" placeholder="Search all documents" aria-label="Search all documents" aria-controls="gsr" aria-expanded="false"><kbd>/</kbd></label>
+    <div class="gsr hide" id="gsr" role="listbox"></div>
+  </div>
+  <div class="top-r">
+    <select id="client-sw" class="hide" aria-label="Client"></select>
+    <span class="role-pill hide" id="adm-pill">Adviser</span>
+    <button class="me" id="me-btn" aria-label="Your account"><span class="av" id="av">?</span><span id="me-name"></span></button>
+    <button class="btn" id="logout">Sign out</button>
+  </div>
+</header>
+
+<div class="shell">
+<nav class="snav" id="snav" aria-label="Portal navigation"></nav>
+<div class="content">
+
+<div id="v-home">
+  <div class="greet"><div><h2 id="greet">Hello</h2><p id="greet-sub"></p></div><button class="btn pri" id="att-btn"></button></div>
+  <section class="hero">
+    <div class="hero-in">
+      <div class="hero-head">
+        <div class="cl-id"><span class="cl-logo" id="cl-logo"></span><div><h1>Health &amp; Safety File</h1><div class="sites" id="sites" role="group" aria-label="Choose a site"></div></div></div>
+        <div class="figs" id="figs"></div>
+      </div>
+      <div class="ticker" aria-label="Latest HSE news"><span class="tk-l">HSE updates</span><div class="tk-w"><div class="tk" id="tk"></div></div></div>
+      <div class="fgrid" id="shelf" role="list" aria-label="Folders"></div>
+    </div>
+  </section>
+  <div class="card tools-card"><h3>Manage your health and safety</h3><div class="tgrid" id="tgrid"></div></div>
+  <main class="main">
+    <section class="home-l">
+      <div class="card nv-home" id="nv-home"></div>
+      <div class="card"><h3>Needs your attention</h3><div id="dues"></div></div>
+      <div class="card"><div class="ch"><h3>Recently updated</h3><a href="#all" class="more">See all documents</a></div><div class="list" id="recent"></div></div>
+    </section>
+    <aside class="side">
+      <div class="card hide" id="up-card">
+        <h3>Publish a document</h3>
+        <div class="drop" id="drop"><input type="file" id="file" class="hide" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"><div id="drop-t">Drag a file here or <label for="file">choose a file</label></div><div class="muted" style="font-size:13px;margin-top:4px">PDF works best: clients can read it on screen</div></div>
+        <form class="frm hide" id="up-form"></form>
+      </div>
+      <div class="card adv" id="adv-card"></div>
+      <div class="card" id="usr-card"><h3>Who can sign in</h3><div id="users"></div><button class="btn wide hide" id="add-user" style="margin-top:10px">Invite a user</button></div>
+      <div class="card"><h3>Recent activity</h3><div id="acts"></div></div>
+    </aside>
+  </main>
+</div>
+
+<section id="v-visits" class="hide">
+  <nav class="crumbs" aria-label="You are here"><a href="#home">Home</a><span aria-hidden="true">›</span><span>Visits</span></nav>
+  <div class="bar"><h2>Visits</h2><button class="btn pri hide" id="sched">Schedule a visit</button></div>
+  <p class="ldesc">Your next appointment with Amie, what was done at the last one, and the actions agreed.</p>
+  <div class="vgrid"><div class="card nv" id="nv"></div><div class="card" id="lv"></div></div>
+  <div class="card" style="margin-top:20px"><h3>Earlier visits</h3><div id="pv"></div></div>
+</section>
+
+<section id="v-req" class="hide">
+  <nav class="crumbs" aria-label="You are here"><a href="#home">Home</a><span aria-hidden="true">›</span><span>Requests</span></nav>
+  <div class="bar"><h2 id="rq-title">Requests</h2><button class="btn pri" id="rq-new">New request</button></div>
+  <p class="ldesc" id="rq-desc"></p>
+  <div class="chips" id="rq-chips" role="group" aria-label="Filter requests"></div>
+  <div class="rq-list" id="rq-list"></div>
+</section>
+
+<section id="v-tool" class="hide">
+  <nav class="crumbs" aria-label="You are here"><a href="#home">Home</a><span aria-hidden="true">›</span><span id="tl-crumb"></span></nav>
+  <div class="bar"><h2 id="tl-title"></h2><span id="tl-btns" class="tl-btns"></span></div>
+  <p class="ldesc" id="tl-desc"></p>
+  <div id="tl-body"></div>
+</section>
+
+<section id="v-list" class="hide">
+  <nav class="crumbs" id="crumbs" aria-label="You are here"></nav>
+  <div class="bar"><h2 id="list-title">All documents</h2><button class="btn" id="back">Back</button></div>
+  <p class="ldesc" id="list-desc"></p>
+  <div id="cu" class="hide">
+    <div class="card" id="asks-card"><h3>Amie has asked for</h3><div id="asks"></div></div>
+    <div class="card cu-up"><h3>Send something to Amie</h3>
+      <div class="drop" id="cdrop"><input type="file" id="cfile" class="hide" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"><div id="cdrop-t">Drag a file here or <label for="cfile">choose a file</label>. Photos from your phone work too.</div></div>
+      <form id="cform" class="frm hide"><label for="c-what">What is it?</label><select id="c-what"><option>Certificate or inspection report</option><option>Training record</option><option>Contractor paperwork (RAMS, insurance)</option><option>Photo</option><option>Accident or near-miss report</option><option>Something else</option></select><label for="c-note">Note for Amie (optional)</label><input id="c-note" placeholder="For example: new LEV report from the booth contractor"><button class="btn pri wide" type="submit" style="margin-top:12px">Send to Amie</button></form>
+    </div>
+  </div>
+  <div class="chips" id="chips" role="group" aria-label="Filter by status"></div>
+  <div class="list" id="list"></div>
+</section>
+</div>
+</div>
+
+<nav class="tabbar" aria-label="Quick navigation">
+  <a href="#home" data-tab="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
+  <button type="button" id="tb-folders" data-tab="folders"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>Menu</button>
+  <a href="#attention" data-tab="attention"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3.5v.5"/></svg>To do<i id="tb-n"></i></a>
+  <a href="#visits" data-tab="visits"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4"/></svg>Visits</a>
+  <button type="button" id="tb-search" data-tab="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search</button>
+</nav>
+<div class="sheet hide" id="fsheet" role="dialog" aria-modal="true" aria-label="Menu"><div class="sheet-h"><b>Menu</b><button class="x" id="fs-x" aria-label="Close">×</button></div><div id="fs-list"></div></div>
+
+<footer class="foot"><div class="foot-in">
+  <div class="brand"><span class="wm"><b>Bluejai</b> Safety Solutions<small>Safe people. Stronger businesses.</small></span></div>
+  <div id="foot-contact"></div>
+  <div>Confidential to your organisation. Please don't share documents outside it.</div>
+</div></footer>
+</div>
+
+<div class="scrim hide" id="scrim"></div>
+<aside class="drawer hide" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dr-t"></aside>
+<div class="dlg hide" id="dlg" role="dialog" aria-modal="true"></div>
+<div class="toast hide" id="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="js/core.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/views.js"></script>
+<script src="js/tools.js"></script>
+<script src="js/admin.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
