@@ -49,3 +49,33 @@ button:disabled,.btn:disabled{opacity:.6;cursor:progress}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
   .btn:active,.qa:active,.fcard:active{transform:none}
 }
+
+/* ===== Accent colour (chosen by Amie). Navy and sky stay as the Bluejai brand. ===== */
+html[data-accent=teal]{--acc:#0E8C7E;--acc-ink:light-dark(#0b6e63,#5fd3c3);--acc2:light-dark(#e0f4f1,#0d2b28)}
+html[data-accent=sage]{--acc:#3F8B5F;--acc-ink:light-dark(#2f6e49,#8fd3a8);--acc2:light-dark(#e5f2ea,#14291d)}
+html[data-accent=coral]{--acc:#E2694F;--acc-ink:light-dark(#b8472f,#ffab98);--acc2:light-dark(#fdece7,#3a1d17)}
+html[data-accent=honey]{--acc:#D4921F;--acc-ink:light-dark(#99660d,#f5c771);--acc2:light-dark(#fbf0db,#33260d)}
+html[data-accent] .qa svg{box-sizing:content-box;padding:8px;border-radius:12px;background:var(--acc2);color:var(--acc)}
+html[data-accent] .qa#q-haz svg,html[data-accent] .qa#q-acc svg{background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--red)}
+html[data-accent] .ni[aria-current=page]{background:var(--acc2);color:var(--acc-ink);box-shadow:inset 3px 0 0 var(--acc)}
+html[data-accent] .ms-n{background:var(--acc)}
+html[data-accent] .tk-l{background:var(--acc);color:#fff}
+html[data-accent] .ms-card h3::before,html[data-accent] .wk-card h3::before,html[data-accent] .tools-card h3::before{content:"";display:inline-block;width:6px;height:18px;border-radius:3px;background:var(--acc);margin-right:10px;vertical-align:-3px}
+html[data-accent] .tl .ti{background:var(--acc2);color:var(--acc)}
+html[data-accent] .toast.good::before{background-color:var(--acc)}
+html[data-accent] .install{background:var(--acc2)}
+html[data-accent] .greet h2::after{content:"";display:block;width:44px;height:4px;border-radius:2px;background:var(--acc);margin-top:8px}
+/* teal and sage also mean "up to date" */
+html[data-accent=teal] .st.ok,html[data-accent=sage] .st.ok{background:var(--acc2);color:var(--acc-ink)}
+html[data-accent=teal] .idates em.r-ok,html[data-accent=sage] .idates em.r-ok{color:var(--acc-ink)}
+
+/* ===== Dark mode refinements: brand colours kept, shades tuned for contrast ===== */
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme=light]){--panel:#141d36;--line:#26304d;--mute:#b0b9cf;--blue2:#1a2b52}
+  :root:not([data-theme=light]) .card,:root:not([data-theme=light]) .row,:root:not([data-theme=light]) .icard,:root:not([data-theme=light]) .econ,:root:not([data-theme=light]) .qa{background:#111a31;box-shadow:0 0 0 1px #212b47,0 10px 30px rgba(0,0,0,.35)}
+  :root:not([data-theme=light]) .hero{box-shadow:0 0 0 1px #2a3d6b}
+  :root:not([data-theme=light]) .btn{border-color:#2f3a5c}
+  :root:not([data-theme=light]) .btn.pri{background:#3a7be0}
+  :root:not([data-theme=light]) .ms-col,:root:not([data-theme=light]) .wk,:root:not([data-theme=light]) .idates{background:#17213d}
+  :root:not([data-theme=light]) .ms-doc{background:#0f1730}
+}

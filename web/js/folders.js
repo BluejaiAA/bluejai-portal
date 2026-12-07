@@ -1,0 +1,52 @@
+// ===== One "Risk assessments" folder on screen, with Office, Workshop and Work activity inside =====
+const RA_SUBS = [['off', 'Office'], ['wks', 'Workshop'], ['act', 'Work activity']];
+const RA_IDS = RA_SUBS.map(x => x[0]);
+const raDocs = () => mine().filter(d => RA_IDS.includes(d.folder_id));
+
+// sidebar: one link instead of three
+{ const _folderLinks = folderLinks;
+  folderLinks = function () {
+    const html = _folderLinks(), box = document.createElement('div'); box.innerHTML = html;
+    const links = [...box.querySelectorAll('a.ni')], first = links.find(a => a.getAttribute('href') === '#f-off');
+    if (first) {
+      const ds = raDocs(), st = ds.map(d => status(d)[0]), dot = st.includes('over') ? 'over' : st.includes('soon') ? 'soon' : '';
+      first.outerHTML = `<a class="ni" href="#f-ra" ${S.view === 'folder' && (S.cat === 'ra' || RA_IDS.includes(S.cat)) ? 'aria-current="page"' : ''}><span class="dot ${dot}"></span>Risk assessments<span class="c">${ds.length}</span></a>`;
+      [...box.querySelectorAll('a.ni')].filter(a => ['#f-wks', '#f-act'].includes(a.getAttribute('href'))).forEach(a => a.remove());
+    }
+    return box.innerHTML;
+  }; }
+
+// home page: one folder card instead of three
+function mergeShelf() {
+  const shelf = $('#shelf'); if (!shelf) return;
+  const cards = RA_IDS.map(id => shelf.querySelector(`.fcard[data-cat="${id}"]`)).filter(Boolean); if (!cards.length) return;
+  const ds = raDocs(), st = ds.map(d => status(d)[0]), o = st.filter(x => x === 'over').length, s2 = st.filter(x => x === 'soon').length;
+  const line = !ds.length ? 'Empty' : o ? `<em>${o} overdue</em>` : s2 ? `<em>${s2} due soon</em>` : 'All current';
+  const card = document.createElement('button'); card.className = 'fcard'; card.setAttribute('role', 'listitem'); card.dataset.cat = 'ra';
+  card.setAttribute('aria-label', `Open Risk assessments, ${ds.length} files`);
+  card.innerHTML = `<span class="fic">${ic('fold')}</span><b>Risk assessments</b><span class="fsubs">${RA_SUBS.map(([id, n]) => `${n} ${mine().filter(d => d.folder_id === id).length}`).join(' · ')}</span><small><i class="${o ? 'over' : s2 ? 'soon' : ''}"></i>${ds.length} ${ds.length === 1 ? 'file' : 'files'} · ${line}</small>`;
+  cards[0].replaceWith(card); cards.slice(1).forEach(c => c.remove());
+}
+{ const _rh = renderHome; renderHome = function () { _rh(); if (client()) mergeShelf(); }; }
+
+// the combined folder page, with the three sub-folders as tabs
+{ const _route = route;
+  route = function () {
+    const h = decodeURIComponent(location.hash.slice(1));
+    if (h === 'f-ra') { S.view = 'folder'; S.cat = 'ra'; S.st = 'all'; S.rasub = S.rasub || 'all'; close(); render(); window.scrollTo(0, 0); return; }
+    return _route();
+  }; }
+{ const _renderList = renderList;
+  renderList = function () {
+    if (!(S.view === 'folder' && S.cat === 'ra')) return _renderList();
+    renderCU();
+    const all = raDocs(), sub = S.rasub || 'all', vis = sub === 'all' ? all : all.filter(d => d.folder_id === sub);
+    $('#crumbs').innerHTML = `<a href="#home">Home</a><span aria-hidden="true">›</span><span>Risk assessments</span>`;
+    $('#list-title').textContent = 'Risk assessments';
+    $('#list-desc').textContent = 'Every risk assessment in one place. Choose Office, Workshop or Work activity to narrow it down.';
+    $('#chips').innerHTML = [['all', 'All', all.length], ...RA_SUBS.map(([id, n]) => [id, n, all.filter(d => d.folder_id === id).length])].map(([k, l, n]) => `<button class="chip" data-rasub="${k}" aria-pressed="${sub === k}">${esc(l)} · ${n}</button>`).join('');
+    const groups = (sub === 'all' ? RA_SUBS : RA_SUBS.filter(x => x[0] === sub));
+    $('#list').innerHTML = vis.length ? groups.filter(([id]) => vis.some(d => d.folder_id === id)).map(([id, n]) => { const g = vis.filter(d => d.folder_id === id); return `<div class="grp">${esc(n)}<span>${g.length}</span></div>` + g.map(d => rowHTML(d)).join(''); }).join('')
+      : `<div class="empty">${isAdv() ? 'No risk assessments here yet. Use “Publish a document” on the home page and choose Office, Workshop or Work activity risk assessments.' : 'No risk assessments here yet.'}</div>`;
+  }; }
+document.addEventListener('click', e => { const b = e.target.closest('[data-rasub]'); if (!b) return; e.stopPropagation(); S.rasub = b.dataset.rasub; renderList(); }, true);
