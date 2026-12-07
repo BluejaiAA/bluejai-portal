@@ -11,6 +11,7 @@ Secure online health and safety files for Bluejai Safety Solutions clients, at *
 | `supabase/schema.sql` | Creates the database, the security rules and file storage. Run once in the Supabase SQL Editor. Safe to run again after updates. |
 | `supabase/upgrade-1.sql` | Adds inspections, the equipment register, emergency information, incident references and action priorities. Run after `schema.sql`. Safe to run again. |
 | `supabase/upgrade-2.sql` | Adds photos on reports, hazard reports, proof when actions are done, and inspection checklists. Run after `upgrade-1.sql`. Safe to run again. |
+| `supabase/upgrade-3.sql` | Adds manual handling, COSHH and HAVS sub-folders, folders switched on per client, and the template library. Run after `upgrade-2.sql`. Safe to run again. |
 | `supabase/setup-amie.sql` | Makes Amie the adviser and adds 1st Choice with its Cardiff and Yeovil sites. |
 | `supabase/reminders-schedule.sql` | Schedules the daily reminder emails. |
 | `supabase/functions/` | Server functions: user invites, emails, reminders, staff sign links and HSE news. |

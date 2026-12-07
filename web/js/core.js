@@ -140,7 +140,7 @@ async function putFile(path, file) {
   if (error) throw error;
 }
 function nextRef(folderId, siteId) {
-  const c = client(); const pre = c?.ref_prefix || 'DOC'; const code = { pol: 'MS', off: 'OF', wks: 'WS', act: 'WA', fra: 'FR', eqp: 'EQ', fa: 'FA', trn: 'TD', hs: 'HS', bld: 'BF', hse: 'IV', up: 'UP' }[folderId] || 'GN';
+  const c = client(); const pre = c?.ref_prefix || 'DOC'; const code = { pol: 'MS', off: 'OF', wks: 'WS', act: 'WA', fra: 'FR', eqp: 'EQ', fa: 'FA', trn: 'TD', hs: 'HS', bld: 'BF', hse: 'IV', up: 'UP', mh: 'MH', coshh: 'CO', havs: 'HV' }[folderId] || 'GN';
   const sc = siteId ? (ALLSITES.find(s => s.id === siteId)?.ref_code || '') : '';
   const base = `${pre}-${sc ? sc + '-' : ''}${code}-`;
   const n = DB.docs.filter(d => (d.ref || '').startsWith(base)).length + 1;

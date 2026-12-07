@@ -15,13 +15,13 @@ D = lambda n: (today + dt.timedelta(days=n)).isoformat()
 C = '11111111-0000-0000-0000-000000000001'
 S1, S2 = '22222222-0000-0000-0000-000000000001', '22222222-0000-0000-0000-000000000002'
 ME = '00000000-0000-0000-0000-00000000000a' if ROLE == 'adviser' else '00000000-0000-0000-0000-0000000000c1'
-FOLD = [('pol','H&S management system'),('off','Office risk assessments'),('wks','Workshop risk assessments'),('act','Work activity risk assessments'),('fra','Fire risk assessment'),('eqp','Work equipment'),('fa','First aid'),('trn','Transport and driving'),('hs','Health surveillance'),('bld','Building file'),('hse','HSE and inspection visits'),('up','Shared with Amie')]
+FOLD = [('pol','H&S management system'),('off','Office risk assessments'),('wks','Workshop risk assessments'),('act','Work activity risk assessments'),('mh','Manual handling risk assessments'),('coshh','COSHH assessments'),('havs','HAVS assessments'),('fra','Fire risk assessment'),('eqp','Work equipment'),('fa','First aid'),('trn','Transport and driving'),('hs','Health surveillance'),('bld','Building file'),('hse','HSE and inspection visits'),('up','Shared with Amie')]
 def doc(i, f, t, rev, site=None, **k):
     return {'id': f'dddddddd-0000-0000-0000-{i:012d}', 'client_id': C, 'site_id': site, 'folder_id': f, 'title': t, 'ref': f'1CAR-{f.upper()}-{i:02d}', 'version': '1.0', 'summary': 'Sample', 'issued_on': D(-30), 'review_on': rev, 'kind': 'document', 'storage_path': None, 'file_name': 'x.pdf', 'file_type': 'pdf', 'size_kb': 300, 'source': 'adviser', 'upload_status': None, 'uploaded_by': None, 'hidden': False, 'sub_group': k.get('sub'), 'created_at': D(-30)+'T10:00:00Z', 'updated_at': D(-i)+'T10:00:00Z'}
 DATA = {
  'folders': [{'id': a, 'name': b, 'short_name': b, 'description': 'desc', 'sort': i} for i, (a, b) in enumerate(FOLD)],
  'settings': [{'id': 1, 'adviser_name': 'Amie', 'adviser_email': 'amie@bluejai.co.uk', 'adviser_phone': '07823 884736', 'portal_url': 'https://portal.bluejai.co.uk'}],
- 'clients': [{'id': C, 'name': '1st Choice Accident Repair Centre', 'address': 'Unit 10 Ipswich Road, Cardiff', 'logo_path': None, 'brand_colour': '#5D287A', 'ref_prefix': '1CAR', 'slug': '1st-choice', 'active': True}],
+ 'clients': [{'id': C, 'name': '1st Choice Accident Repair Centre', 'address': 'Unit 10 Ipswich Road, Cardiff', 'logo_path': None, 'brand_colour': '#5D287A', 'ref_prefix': '1CAR', 'slug': '1st-choice', 'active': True, 'hidden_folders': ['havs']}],
  'sites': [{'id': S1, 'client_id': C, 'name': 'Cardiff', 'ref_code': 'CF'}, {'id': S2, 'client_id': C, 'name': 'Yeovil', 'ref_code': 'YV'}],
  'documents': [doc(1,'pol','Health and safety policy: statement of intent',D(300),sub='Policy'), doc(2,'pol','Arrangement: Fire safety',D(300),sub='Arrangements'), doc(8,'pol','Procedure: Using the vehicle lifts',D(40),sub='Procedures'), doc(9,'pol','Arrangement: Accident reporting',D(-4),sub='Arrangements'), doc(3,'wks','Spray booth and paint mixing room',D(-10),S1), doc(4,'wks','Vehicle lifts',D(20),S2), doc(5,'fra','Fire risk assessment',D(200),S1), doc(6,'bld','Asbestos management survey',None), doc(7,'up','Yard photo',None)|{'source':'client','upload_status':'new','uploaded_by':'00000000-0000-0000-0000-0000000000c1'}],
  'requests': [{'id': 'r1', 'client_id': C, 'created_by': '00000000-0000-0000-0000-0000000000c1', 'about': 'Spray booth', 'message': 'Please update', 'status': 'new', 'reply': None, 'document_id': None, 'created_at': D(-1)+'T09:00:00Z'}],
@@ -40,6 +40,7 @@ DATA = {
  'contractors': [{'id': 'cn1', 'client_id': C, 'site_id': None, 'name': 'Gutter contractor', 'work': 'Gutters', 'email': 'g@x.com', 'rams_ok': True, 'insurance_expires': D(100), 'inducted': True, 'on_site': False}],
  'activity': [{'id': 1, 'client_id': C, 'text': 'Amie published Fire risk assessment', 'created_at': D(0)+'T08:00:00Z'}],
  'acknowledgements': [], 'document_versions': [],
+ 'library': [{'id': 'lb1', 'title': 'Spray booth and paint mixing room', 'category': 'Workshop', 'description': 'Bodyshop template', 'file_path': 'x/spray.docx', 'file_name': 'spray.docx', 'file_type': 'docx', 'version': '2.0', 'shared': True, 'updated_at': D(-5)+'T10:00:00Z'}, {'id': 'lb2', 'title': 'Manual handling assessment form', 'category': 'Manual handling', 'description': None, 'file_path': 'x/mh.docx', 'file_name': 'mh.docx', 'file_type': 'docx', 'version': '1.0', 'shared': False, 'updated_at': D(-9)+'T10:00:00Z'}],
  'inspection_types': [{'id': 'it1', 'client_id': C, 'name': 'Fire doors', 'description': 'Closers, seals, gaps', 'interval_days': 90, 'sort': 0, 'questions': ['Doors close fully on their own', 'Seals undamaged', 'Not wedged open']}, {'id': 'it2', 'client_id': C, 'name': 'Fire alarm weekly test', 'description': 'Call point', 'interval_days': 7, 'sort': 1}, {'id': 'it3', 'client_id': C, 'name': 'Fixed electrical installation (EICR)', 'description': 'Wiring', 'interval_days': 1825, 'sort': 2}],
  'inspections': [{'id': 'in1', 'client_id': C, 'type_id': 'it1', 'site_id': S1, 'inspected_on': D(-100), 'result': 'pass', 'done_by': 'Dave', 'notes': 'All good', 'file_path': None}, {'id': 'in2', 'client_id': C, 'type_id': 'it2', 'site_id': S1, 'inspected_on': D(-3), 'result': 'advisory', 'done_by': 'Dave', 'notes': 'CP3 slow', 'file_path': 'x/y.pdf'}, {'id': 'in3', 'client_id': C, 'type_id': 'it2', 'site_id': S2, 'inspected_on': D(-2), 'result': 'pass', 'done_by': 'Sue', 'notes': None, 'file_path': None}],
  'equipment': [{'id': 'eq1', 'client_id': C, 'site_id': S1, 'category': 'Vehicle lifts and ramps', 'name': 'Two-post lift, Bay 1', 'ref': '1CAR-EQ-001', 'serial': 'AB123', 'location': 'Workshop', 'interval_days': 182, 'last_inspected': D(-200), 'next_due': D(-18), 'in_service': True}, {'id': 'eq2', 'client_id': C, 'site_id': S1, 'category': 'Vehicle lifts and ramps', 'name': 'Scissor lift, Bay 2', 'ref': '1CAR-EQ-002', 'serial': None, 'location': 'Workshop', 'interval_days': 182, 'last_inspected': D(-160), 'next_due': D(22), 'in_service': True}, {'id': 'eq3', 'client_id': C, 'site_id': S2, 'category': 'Compressors and air receivers', 'name': 'Main compressor', 'ref': '1CAR-EQ-003', 'serial': 'C-77', 'location': 'Plant room', 'interval_days': 365, 'last_inspected': D(-30), 'next_due': D(335), 'in_service': False}],
@@ -72,6 +73,8 @@ def handle(route, req):
         return route.fulfill(status=200, headers=hdr, body=json.dumps({'ok': True, 'items': [{'tag': 'HSE news', 'title': 'Test news item', 'link': 'https://press.hse.gov.uk'}], 'factors': {}, 'sent': 1}))
     if path.startswith('/storage/v1/object/') and m == 'POST' and '/sign/' not in path:
         return route.fulfill(status=200, headers=hdr, body=json.dumps({'Key': path, 'Id': 'x'}))
+    if path.startswith('/storage/v1/object/') and m == 'GET' and '/sign/' not in path:
+        return route.fulfill(status=200, headers={**hdr, 'content-type': 'application/octet-stream'}, body=b'PK\x03\x04 test')
     if path.startswith('/storage/v1/object/sign'):
         return route.fulfill(status=200, headers=hdr, body=json.dumps({'signedURL': '/object/sign/documents/x.pdf?token=t'}))
     if path.startswith('/rest/v1/rpc/'):
@@ -114,7 +117,7 @@ def run():
             pg.goto(f'http://127.0.0.1:{PORT}/index.html'); pg.wait_for_timeout(2500)
             if pg.locator('#app').is_hidden(): print('STUCK', errs, [c for c in calls][-15:]); return
             pg.screenshot(path=f'/tmp/live_{ROLE}_{tag}_home.png')
-            views = ['attention', 'all', 'f-pol', 'f-up', 'visits', 'requests', 'actions', 'signoff', 'training', 'dates', 'accidents', 'coshh', 'contractors', 'pack', 'inspections', 'equipment', 'emergency'] + (['clients', 'people', 'settings'] if ROLE == 'adviser' else [])
+            views = ['attention', 'all', 'f-pol', 'f-up', 'visits', 'requests', 'actions', 'signoff', 'training', 'dates', 'accidents', 'coshh', 'contractors', 'pack', 'inspections', 'equipment', 'emergency', 'library', 'f-ra'] + (['clients', 'people', 'settings'] if ROLE == 'adviser' else [])
             for v in views:
                 pg.evaluate(f"location.hash='{v}'"); pg.wait_for_timeout(250)
                 if tag == 'd': pg.screenshot(path=f'/tmp/live_{ROLE}_{v}.png')
@@ -145,6 +148,10 @@ def run():
                 pg.evaluate("location.hash='home'"); pg.wait_for_timeout(400); pg.screenshot(path=f'/tmp/live_{ROLE}_home_full.png', full_page=True)
                 pg.click('#q-haz'); pg.wait_for_timeout(200); pg.set_input_files('#hz-ph', {'name': 'spill.jpg', 'mimeType': 'image/jpeg', 'buffer': b'\xff\xd8\xff'}); pg.fill('#hz-x', 'Oil spill'); pg.screenshot(path=f'/tmp/live_{ROLE}_hazard.png'); pg.click('#g-ok'); pg.wait_for_timeout(500)
                 pg.click('#q-acc'); pg.wait_for_timeout(200); pg.set_input_files('#ac-ph', {'name': 'cut.jpg', 'mimeType': 'image/jpeg', 'buffer': b'\xff\xd8\xff'}); pg.fill('#ac-x', 'Cut hand'); pg.click('#g-ok'); pg.wait_for_timeout(600)
+                pg.evaluate("location.hash='library'"); pg.wait_for_timeout(300)
+                if pg.locator('[data-lbuse]').count(): pg.locator('[data-lbuse]').first.click(); pg.wait_for_timeout(200); pg.click('#g-ok'); pg.wait_for_timeout(600)
+                if pg.locator('#lb-add').count(): pg.click('#lb-add'); pg.wait_for_timeout(200); pg.set_input_files('#lb-f', {'name': 'Ladder RA.docx', 'mimeType': 'application/octet-stream', 'buffer': b'PK'}); pg.click('#g-ok'); pg.wait_for_timeout(500)
+                pg.evaluate("location.hash='f-ra'"); pg.wait_for_timeout(300); pg.locator('[data-rasub=wks]').click(); pg.wait_for_timeout(200); pg.screenshot(path=f'/tmp/live_{ROLE}_ra_wks.png')
                 pg.evaluate("location.hash='week'"); pg.wait_for_timeout(300); pg.screenshot(path=f'/tmp/live_{ROLE}_week.png')
                 pg.evaluate("location.hash='accidents'"); pg.wait_for_timeout(300); pg.screenshot(path=f'/tmp/live_{ROLE}_acc2.png')
                 if pg.locator('[data-iact]').count(): pg.locator('[data-iact]').first.click(); pg.wait_for_timeout(200); pg.keyboard.press('Escape')
