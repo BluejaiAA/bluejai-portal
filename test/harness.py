@@ -107,7 +107,7 @@ def run():
         for vp, tag in [({'width': 1366, 'height': 900}, 'd'), ({'width': 390, 'height': 844}, 'm')]:
             ctx = b.new_context(viewport=vp, locale='en-GB')
             ctx.route('https://mock.supabase.co/**', handle)
-            ctx.route(f'http://127.0.0.1:{PORT}/config.js', lambda r, q: r.fulfill(status=200, content_type='application/javascript', body='window.PORTAL_CONFIG={supabaseUrl:"https://mock.supabase.co",supabaseAnonKey:"anon"};'))
+            ctx.route(f'http://127.0.0.1:{PORT}/config.js*', lambda r, q: r.fulfill(status=200, content_type='application/javascript', body='window.PORTAL_CONFIG={supabaseUrl:"https://mock.supabase.co",supabaseAnonKey:"anon"};'))
             tok = jwt({'sub': ME, 'aal': 'aal2', 'amr': [{'method': 'password', 'timestamp': 1}, {'method': 'totp', 'timestamp': 2}], 'exp': 4102444800, 'role': 'authenticated'})
             sess = json.dumps({'access_token': tok, 'refresh_token': 'r', 'expires_at': 4102444800, 'expires_in': 3600, 'token_type': 'bearer', 'user': {'id': ME, 'email': 'me@x.com'}})
             ctx.add_init_script(f"localStorage.setItem('sb-mock-auth-token', {json.dumps(sess)})")
