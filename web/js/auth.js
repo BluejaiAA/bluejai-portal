@@ -1,5 +1,5 @@
 // ===== Sign-in, two-step (authenticator app), passwords, staff sign page =====
-const steps = ['#f-pass', '#f-code', '#f-enrol', '#f-newpw', '#f-forgot'];
+const steps = ['#f-pass', '#f-code', '#f-enrol', '#f-newpw', '#f-forgot', '#f-ecode'];
 function showStep(id) { steps.forEach(s => $(s).classList.toggle('hide', s !== id)); $('#boot').classList.add('hide'); $('#app').classList.add('hide'); $('#signpage').classList.add('hide'); $('#login').classList.remove('hide'); const f = $(id).querySelector('input'); if (f) setTimeout(() => f.focus(), 50); }
 function err(id, msg) { const e = $(id); if (!msg) { e.classList.add('hide'); return; } e.textContent = msg; e.classList.remove('hide'); }
 const friendly = e => {
@@ -104,11 +104,39 @@ $('#f-newpw').addEventListener('submit', async e => {
 
 $('#forgot').onclick = () => { $('#femail').value = $('#email').value; showStep('#f-forgot'); };
 $('#back-login').onclick = () => showStep('#f-pass');
+// Codes, not one-time links: company email scanners open links and use them up before the person can.
+async function sendEmailCode(email) {
+  const { error } = await sb.functions.invoke('admin-users', { body: { action: 'forgot', email } });
+  if (error) throw new Error('We could not send a code just now. Please try again in a minute.');
+}
+function showEmailCode(email, msg) {
+  $('#eemail').value = email || ''; $('#ecode').value = ''; err('#err-ecode', '');
+  $('#ecode-msg').textContent = msg || "We've emailed you a 6-digit code. It works for one hour.";
+  showStep('#f-ecode'); setTimeout(() => ($('#eemail').value ? $('#ecode') : $('#eemail')).focus(), 50);
+}
 $('#f-forgot').addEventListener('submit', async e => {
-  e.preventDefault();
-  try { await sb.auth.resetPasswordForEmail($('#femail').value.trim(), { redirectTo: location.origin + location.pathname + '?welcome=1' }); } catch (_) {}
-  $('#ok-forgot').classList.remove('hide');
+  e.preventDefault(); err('#err-forgot', '');
+  const email = $('#femail').value.trim();
+  try { await sendEmailCode(email); showEmailCode(email, 'If that email has an account, we have sent it a 6-digit code. Check your inbox and junk folder.'); }
+  catch (x) { err('#err-forgot', x.message); }
 });
+$('#f-ecode').addEventListener('submit', async e => {
+  e.preventDefault(); err('#err-ecode', '');
+  const email = $('#eemail').value.trim(), token = $('#ecode').value.replace(/\s/g, '');
+  let lastErr = null;
+  for (const type of ['invite', 'recovery', 'magiclink', 'email']) {
+    const { error } = await sb.auth.verifyOtp({ email, token, type });
+    if (!error) { lastErr = null; break; }
+    lastErr = error;
+  }
+  if (lastErr) return err('#err-ecode', 'That code did not work. It may have expired or already been used. Tap "Send me a new code".');
+  showStep('#f-newpw');
+});
+$('#ecode-new').onclick = async () => {
+  const email = $('#eemail').value.trim(); if (!email) return err('#err-ecode', 'Enter your email first.');
+  try { await sendEmailCode(email); showEmailCode(email, 'A new code is on its way. Check your inbox and junk folder.'); } catch (x) { err('#err-ecode', x.message); }
+};
+$('#ecode-back').onclick = () => showStep('#f-pass');
 
 async function signOut() { await sb.auth.signOut(); location.hash = ''; location.reload(); }
 

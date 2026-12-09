@@ -155,5 +155,7 @@ gs.addEventListener('blur', () => setTimeout(() => gsOpen(false), 120));
   const { data: { session } } = await sb.auth.getSession();
   if (session && (wantsPw || recovery)) return showStep('#f-newpw');
   if (session) { try { return await afterPassword(); } catch (_) {} }
+  const qs = new URLSearchParams(location.search);
+  if (wantsPw || /error_code=/.test(h)) return showEmailCode(qs.get('email') || '', 'Type the 6-digit code from your email to choose your password.');
   showStep('#f-pass');
 })();
