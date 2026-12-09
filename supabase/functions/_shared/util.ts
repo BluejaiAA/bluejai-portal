@@ -12,9 +12,22 @@ export const json = (body: unknown, status = 200) =>
 
 export const env = (k: string, d = "") => Deno.env.get(k) ?? d;
 
-export function admin(): SupabaseClient {
-  return createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
+// The server key: newer Supabase projects give it as SUPABASE_SECRET_KEYS (JSON), older ones as SUPABASE_SERVICE_ROLE_KEY
+function serverKey(): string {
+  try {
+    const keys = JSON.parse(env("SUPABASE_SECRET_KEYS", "{}"));
+    const k = keys.default ?? Object.values(keys)[0];
+    if (typeof k === "string" && k) return k;
+  } catch { /* fall back */ }
+  return env("SUPABASE_SERVICE_ROLE_KEY");
 }
+
+export function admin(): SupabaseClient {
+  return createClient(env("SUPABASE_URL"), serverKey(), { auth: { persistSession: false } });
+}
+
+// Why the last caller() check failed, for clearer error messages
+export let callerProblem = "";
 
 function decodeJwt(token: string): Record<string, unknown> {
   try {
@@ -29,14 +42,15 @@ export type Caller = { id: string; email: string; aal: string; role: string; cli
 export async function caller(req: Request): Promise<Caller | null> {
   const auth = req.headers.get("Authorization") ?? "";
   const token = auth.replace(/^Bearer\s+/i, "");
-  if (!token) return null;
+  callerProblem = "";
+  if (!token) { callerProblem = "no sign-in token was sent"; return null; }
   const sb = admin();
   const { data, error } = await sb.auth.getUser(token);
-  if (error || !data.user) return null;
+  if (error || !data.user) { callerProblem = "sign-in check failed: " + (error?.message ?? "no user"); console.log("caller", callerProblem); return null; }
   const claims = decodeJwt(token);
-  const { data: p } = await sb.from("profiles").select("role, client_id, access, full_name, access_expires").eq("id", data.user.id).single();
-  if (!p) return null;
-  if (p.access_expires && new Date(p.access_expires) < new Date(new Date().toDateString())) return null;
+  const { data: p, error: pe } = await sb.from("profiles").select("role, client_id, access, full_name, access_expires").eq("id", data.user.id).single();
+  if (!p) { callerProblem = "profile not found: " + (pe?.message ?? "none"); console.log("caller", callerProblem); return null; }
+  if (p.access_expires && new Date(p.access_expires) < new Date(new Date().toDateString())) { callerProblem = "access has ended"; return null; }
   return { id: data.user.id, email: data.user.email ?? "", aal: String(claims.aal ?? ""), role: p.role, client_id: p.client_id, access: p.access, full_name: p.full_name ?? "" };
 }
 

@@ -1,10 +1,10 @@
 // Amie's user management: invite, change access, reset authenticator app, remove
-import { admin, caller, cors, json, settings, layout, sendEmail, esc } from "../_shared/util.ts";
+import { admin, caller, callerProblem, cors, json, settings, layout, sendEmail, esc } from "../_shared/util.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const me = await caller(req);
-  if (!me) return json({ error: "Your sign-in has expired. Please sign out and sign in again." }, 401);
+  if (!me) return json({ error: "Your sign-in could not be checked (" + callerProblem + "). Please sign out and sign in again." }, 401);
   if (me.role !== "adviser") return json({ error: "Only Amie can manage users" }, 403);
   if (me.aal !== "aal2") return json({ error: "Please sign out and sign in again with your authenticator code, then try again." }, 403);
   const sb = admin();
