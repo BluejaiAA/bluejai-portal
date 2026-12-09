@@ -1,3 +1,10 @@
+// Calls a server function and returns the real reason when it fails (not just "non-2xx status code")
+async function callFn(name, body) {
+  const { data, error } = await sb.functions.invoke(name, { body });
+  if (error) { let m = error.message; try { const j = await error.context.json(); if (j?.error) m = j.error; } catch (_) {} return { data: null, err: m }; }
+  if (data?.error) return { data, err: data.error };
+  return { data, err: null };
+}
 // ===== Adviser tools: publish documents, visits, clients and sites, users, settings =====
 let picked = null;
 const folderOpts = sel => FOLDERS.filter(f => f.id !== 'up').map(f => `<option value="${f.id}" ${sel === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('');
@@ -115,15 +122,15 @@ function userDialog(u) {
   const access = `<label for="us-a">Access</label><select id="us-a">${[['admin', 'Client admin: can manage everything'], ['download', 'Can download, upload and report'], ['view', 'View only']].map(([v, l]) => `<option value="${v}" ${(u?.access || 'download') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
   const pickSites = () => { const all = $$('[data-usite]'); const on = all.filter(x => x.checked).map(x => x.dataset.usite); return !all.length || on.length === all.length ? null : on; };
   if (!u) return dialog('Invite a user', `<label for="us-n">Name</label><input id="us-n"><label for="us-j">Job title</label><input id="us-j" placeholder="e.g. Director"><label for="us-e">Email</label><input id="us-e" type="email">${access}${sitesHtml}<label for="us-x">Access ends (optional, e.g. for an insurer)</label><input id="us-x" type="date">`, 'Send invite', async () => {
-    const { data, error } = await sb.functions.invoke('admin-users', { body: { action: 'invite', email: $('#us-e').value.trim(), full_name: $('#us-n').value.trim(), job_title: $('#us-j').value.trim(), client_id: S.client, access: $('#us-a').value, site_ids: pickSites(), access_expires: $('#us-x').value || null } });
-    if (error || data?.error) throw new Error(data?.error || error.message);
-    toast('Invite sent'); await reload();
+    const { data, err } = await callFn('admin-users', { action: 'invite', email: $('#us-e').value.trim(), full_name: $('#us-n').value.trim(), job_title: $('#us-j').value.trim(), client_id: S.client, access: $('#us-a').value, site_ids: pickSites(), access_expires: $('#us-x').value || null });
+    if (err) throw new Error(err);
+    toast(data?.emailed === false ? 'User added, but the invite email could not be sent. Use "Send password link" to try again.' : 'Invite sent'); await reload();
   });
   dialog(`Manage ${u.full_name || u.email}`, `<label for="us-n">Name</label><input id="us-n" value="${esc(u.full_name || '')}"><label for="us-j">Job title</label><input id="us-j" value="${esc(u.job_title || '')}">${access}${sitesHtml}<label for="us-x">Access ends (optional)</label><input id="us-x" type="date" value="${u.access_expires || ''}"><div class="calbtns" style="margin-top:14px"><button class="btn" type="button" id="us-resend">Send password link</button><button class="btn" type="button" id="us-mfa">Reset authenticator app</button><button class="btn" type="button" id="us-del">Remove user</button></div>`, 'Save', async () => {
-    const { data, error } = await sb.functions.invoke('admin-users', { body: { action: 'update', user_id: u.id, full_name: $('#us-n').value.trim(), job_title: $('#us-j').value.trim(), access: $('#us-a').value, site_ids: pickSites(), access_expires: $('#us-x').value || '' } });
-    if (error || data?.error) throw new Error(data?.error || error.message); toast('Saved'); await reload();
+    const { err } = await callFn('admin-users', { action: 'update', user_id: u.id, full_name: $('#us-n').value.trim(), job_title: $('#us-j').value.trim(), access: $('#us-a').value, site_ids: pickSites(), access_expires: $('#us-x').value || '' });
+    if (err) throw new Error(err); toast('Saved'); await reload();
   });
-  const act = async (action, msg) => { const { data, error } = await sb.functions.invoke('admin-users', { body: { action, user_id: u.id } }); if (error || data?.error) return toast(data?.error || error.message); toast(msg); close(); await reload(); };
+  const act = async (action, msg) => { const { data, err } = await callFn('admin-users', { action, user_id: u.id }); if (err) return toast(err); toast(data?.emailed === false ? 'The email could not be sent. Please try again shortly.' : msg); close(); await reload(); };
   $('#us-resend').onclick = () => act('resend', 'Password link sent');
   $('#us-mfa').onclick = () => act('reset_mfa', 'Reset. They will set up the app again next time they sign in');
   $('#us-del').onclick = () => { if ($('#us-del').dataset.sure) act('remove', 'User removed'); else { $('#us-del').dataset.sure = '1'; $('#us-del').textContent = 'Tap again to remove'; } };

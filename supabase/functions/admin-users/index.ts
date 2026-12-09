@@ -4,7 +4,9 @@ import { admin, caller, cors, json, settings, layout, sendEmail, esc } from "../
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const me = await caller(req);
-  if (!me || me.role !== "adviser" || me.aal !== "aal2") return json({ error: "Only Amie can manage users" }, 403);
+  if (!me) return json({ error: "Your sign-in has expired. Please sign out and sign in again." }, 401);
+  if (me.role !== "adviser") return json({ error: "Only Amie can manage users" }, 403);
+  if (me.aal !== "aal2") return json({ error: "Please sign out and sign in again with your authenticator code, then try again." }, 403);
   const sb = admin();
   const s = await settings();
   const b = await req.json().catch(() => ({}));
@@ -19,7 +21,10 @@ Deno.serve(async (req) => {
       const { data, error } = await sb.auth.admin.generateLink({
         type: "invite", email, options: { redirectTo: `${s.url}/?welcome=1` },
       });
-      if (error) return json({ error: error.message }, 400);
+      if (error) {
+        const taken = /already|registered|exists/i.test(error.message);
+        return json({ error: taken ? "This email already has a portal login. Open them under Users and access and use \"Send password link\" instead." : error.message }, 400);
+      }
       const uid = data.user!.id;
       const { error: pe } = await sb.from("profiles").update({
         full_name: b.full_name || email.split("@")[0], job_title: b.job_title || null, role: "client",
@@ -29,14 +34,14 @@ Deno.serve(async (req) => {
       }).eq("id", uid);
       if (pe) return json({ error: pe.message }, 400);
       const link = data.properties!.action_link;
-      await sendEmail([email], `Your ${client?.name ?? ""} health and safety portal`,
+      const emailed = await sendEmail([email], `Your ${client?.name ?? ""} health and safety portal`,
         layout("You're invited to your health and safety portal",
           `<p>Hello ${esc(b.full_name || "")},</p><p>${esc(s.name)} at Bluejai Safety Solutions has given you access to the <b>${esc(client?.name ?? "")}</b> health and safety file.</p>
            <p>Press the button to choose your password. You'll then set up an authenticator app (such as Microsoft or Google Authenticator) on your phone, which gives you a code each time you sign in.</p>
            <p style="color:#56607a;font-size:13px">This link works once and expires in 24 hours. If it has expired, ask ${esc(s.name)} to send a new one.</p>`,
           { text: "Set up my account", url: link }), { replyTo: s.email });
       await sb.from("activity").insert({ client_id: b.client_id, actor: me.id, actor_name: me.full_name, text: `${me.full_name || "Amie"} invited ${b.full_name || email}` });
-      return json({ ok: true, user_id: uid });
+      return json({ ok: true, user_id: uid, emailed });
     }
 
     if (b.action === "resend") {
@@ -44,10 +49,10 @@ Deno.serve(async (req) => {
       if (!p) return json({ error: "User not found" }, 404);
       const { data, error } = await sb.auth.admin.generateLink({ type: "recovery", email: p.email, options: { redirectTo: `${s.url}/?welcome=1` } });
       if (error) return json({ error: error.message }, 400);
-      await sendEmail([p.email], "Set your portal password",
+      const emailed = await sendEmail([p.email], "Set your portal password",
         layout("Set your password", `<p>Hello ${esc(p.full_name)},</p><p>Use the button to set a new password for the health and safety portal.</p>`,
           { text: "Set my password", url: data.properties!.action_link }), { replyTo: s.email });
-      return json({ ok: true });
+      return json({ ok: true, emailed });
     }
 
     if (b.action === "update") {
