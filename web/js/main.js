@@ -96,7 +96,17 @@ $('#back').onclick = () => { history.length > 1 ? history.back() : (location.has
 $('#sched').onclick = () => visitDialog();
 $('#add-user').onclick = () => { location.hash = 'people'; };
 $('#logout').onclick = signOut;
-$('#me-btn').onclick = () => dialog('Your account', `<p><b>${esc(S.me.full_name || '')}</b><br>${esc(S.me.email)}</p><p class="muted">To change your password, sign out and use “Forgotten your password?”. If you get a new phone, ask ${esc(SET.adviser_name)} to reset your authenticator app.</p>`, 'Close', () => {}, { noCancel: true });
+$('#me-btn').onclick = () => {
+  const isClient = S.me.role === 'client';
+  const remOn = isClient && !!(typeof client === 'function' && client()?.reminders);
+  const box = remOn ? `<label style="display:flex;gap:10px;align-items:center;margin:12px 0"><input type="checkbox" id="me-rem" ${S.me.email_reminders !== false ? 'checked' : ''} style="width:auto"> Email me reminders when reviews, checks, training or actions are coming due</label>` : '';
+  dialog('Your account', `<p><b>${esc(S.me.full_name || '')}</b><br>${esc(S.me.email)}</p>${box}<p class="muted">To change your password, sign out and use “Forgotten your password?”. If you get a new phone, ask ${esc(SET.adviser_name)} to reset your authenticator app.</p>`, remOn ? 'Save' : 'Close', async () => {
+    if (!remOn) return;
+    const on = $('#me-rem').checked;
+    const { error } = await sb.from('profiles').update({ email_reminders: on }).eq('id', S.me.id); if (error) throw error;
+    S.me.email_reminders = on; toast(on ? 'Reminders on' : 'Reminders off');
+  }, remOn ? {} : { noCancel: true });
+};
 $('#client-sw').onchange = async e => { S.client = e.target.value; store.set('portal-client', S.client); S.site = store.get('portal-site-' + S.client) || 'all'; await reload(); location.hash = 'home'; route(); };
 $('#tb-folders').onclick = () => { $('#fsheet').classList.remove('hide'); $('#scrim').classList.remove('hide'); };
 $('#fs-x').onclick = close;

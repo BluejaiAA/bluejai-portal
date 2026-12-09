@@ -13,7 +13,7 @@ Deno.serve(async (req) => {
   const today = iso(addDays(0));
   const hits = [30, 7, 0].map((n) => iso(addDays(n)));   // remind 30 days, 7 days and on the day
 
-  const { data: clients } = await sb.from("clients").select("id, name").eq("active", true);
+  const { data: clients } = await sb.from("clients").select("id, name").eq("active", true).eq("reminders", true);   // only clients Amie has switched reminders on for
   const adviserLines: string[] = [];
 
   for (const c of clients ?? []) {
@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
     for (const a of asks ?? []) lines.push(`<li>Amie needs <b>${esc(a.title)}</b> by ${ukDate(a.due_on!)}</li>`);
 
     if (lines.length) {
-      await sendEmail(await clientEmails(c.id), `Health and safety reminders for ${c.name}`,
+      await sendEmail(await clientEmails(c.id, false, true), `Health and safety reminders for ${c.name}`,
         layout("Your health and safety reminders", `<p>Here's what is coming up:</p><ul>${lines.join("")}</ul>`, { text: "Open the portal", url: s.url }), { replyTo: s.email });
       adviserLines.push(`<h3 style="font-size:15px;margin:16px 0 4px">${esc(c.name)}</h3><ul>${lines.join("")}</ul>`);
     }

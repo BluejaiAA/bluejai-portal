@@ -99,11 +99,12 @@ export async function sendEmail(to: string[], subject: string, html: string, opt
 }
 
 // Email addresses of a client's portal users (excluding view-only unless asked)
-export async function clientEmails(clientId: string, includeView = false) {
-  const q = admin().from("profiles").select("email, access, access_expires").eq("client_id", clientId).eq("role", "client");
+export async function clientEmails(clientId: string, includeView = false, remindersOnly = false) {
+  const q = admin().from("profiles").select("email, access, access_expires, email_reminders").eq("client_id", clientId).eq("role", "client");
   const { data } = await q;
   const today = new Date(new Date().toDateString());
-  return (data ?? []).filter((p) => (includeView || p.access !== "view") && (!p.access_expires || new Date(p.access_expires) >= today)).map((p) => p.email as string);
+  return (data ?? []).filter((p) => (includeView || p.access !== "view") && (!p.access_expires || new Date(p.access_expires) >= today)
+    && (!remindersOnly || p.email_reminders !== false)).map((p) => p.email as string);
 }
 
 export const ukDate = (d: string | Date) => new Date(d).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" });
