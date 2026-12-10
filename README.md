@@ -12,7 +12,7 @@ Secure online health and safety files for Bluejai Safety Solutions clients, at *
 | `supabase/upgrade-1.sql` | Adds inspections, the equipment register, emergency information, incident references and action priorities. Run after `schema.sql`. Safe to run again. |
 | `supabase/upgrade-2.sql` | Adds photos on reports, hazard reports, proof when actions are done, and inspection checklists. Run after `upgrade-1.sql`. Safe to run again. |
 | `supabase/upgrade-3.sql` | Adds manual handling, COSHH and HAVS sub-folders, folders switched on per client, and the template library. Run after `upgrade-2.sql`. Safe to run again. |
-| `supabase/upgrade-7.sql` | Adds online training courses: the course library, Core and add-on courses per client, courses ticked onto each login, progress, server-marked tests and certificates. Run after `upgrade-6.sql`. Safe to run again. |
+| `supabase/upgrade-9.sql` | Adds online training courses: the course library, Core and add-on courses per client, courses ticked onto each login, progress, server-marked tests and certificates. Run after `upgrade-8.sql`. Safe to run again. |
 | `docs/course-format.md` | How to build a course package that the portal can load. |
 | `supabase/setup-amie.sql` | Makes Amie the adviser and adds 1st Choice with its Cardiff and Yeovil sites. |
 | `supabase/reminders-schedule.sql` | Schedules the daily reminder emails. |

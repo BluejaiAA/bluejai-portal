@@ -28,7 +28,7 @@ let FOLDERS = [], CLIENTS = [], ALLSITES = [];
 const DB = { docs: [], sites: [], requests: [], asks: [], visits: [], actions: [], staff: [], signoffs: [], signpeople: [], courses: [], training: [], dates: [], incidents: [], coshh: [], contractors: [], activity: [], people: [], acks: [], versions: [] };
 const isAdv = () => S.role === 'adviser';
 const canManage = () => isAdv() || S.me?.access === 'admin';
-const canContribute = () => isAdv() || S.me?.access !== 'view';
+const canContribute = () => isAdv() || ['admin', 'download'].includes(S.me?.access);
 const meName = () => S.me?.full_name || S.me?.email || 'You';
 const client = () => CLIENTS.find(c => c.id === S.client);
 

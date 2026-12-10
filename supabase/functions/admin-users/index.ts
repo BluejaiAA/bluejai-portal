@@ -53,7 +53,7 @@ Deno.serve(async (req) => {
       const uid = data.user!.id;
       const { error: pe } = await sb.from("profiles").update({
         full_name: b.full_name || email.split("@")[0], job_title: b.job_title || null, role: "client",
-        client_id: b.client_id, access: ["admin", "download", "view"].includes(b.access) ? b.access : "download",
+        client_id: b.client_id, access: ["admin", "download", "view", "level1"].includes(b.access) ? b.access : "download",
         site_ids: Array.isArray(b.site_ids) && b.site_ids.length ? b.site_ids : null,
         access_expires: b.access_expires || null, email,
       }).eq("id", uid);

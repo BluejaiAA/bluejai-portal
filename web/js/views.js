@@ -3,6 +3,8 @@ const TOOL_ICONS = { actions: 'act', signoff: 'sig', training: 'trn', dates: 'be
 
 function siteButtons() {
   if (DB.sites.length < 2) return '';
+  // more than three sites: a drop-down, so long names don't get squashed
+  if (DB.sites.length > 3) return `<label class="vh" for="site-sel">Choose a site</label><select class="site-sel" id="site-sel" data-sitesel>${[['all', 'All sites'], ...DB.sites.map(s => [s.id, s.name])].map(([id, n]) => `<option value="${id}" ${S.site === id ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
   return [...DB.sites.map(s => [s.id, s.name]), ['all', 'All sites']].map(([id, n]) => `<button data-site="${id}" aria-pressed="${S.site === id}">${esc(n)}</button>`).join('');
 }
 function folderLinks() {
@@ -85,7 +87,7 @@ function renderHome() {
   $('#adv-card').classList.toggle('hide', isAdv());
   $('#adv-card').innerHTML = `<div class="row0" style="display:flex;gap:12px;align-items:center;margin-bottom:12px"><span class="av" style="background:var(--navy);color:#fff;width:48px;height:48px;font-size:18px">${esc((SET.adviser_name || 'A')[0])}</span><div><b>${esc(SET.adviser_name)}</b><br><span class="muted" style="font-size:14px">Your health and safety adviser</span></div></div><p style="font-size:14px;margin:0 0 6px">Questions about a document, or need something updated?</p><p style="font-size:14px;margin:0 0 6px"><a href="mailto:${esc(SET.adviser_email)}" style="color:var(--ok);font-weight:600">${esc(SET.adviser_email)}</a><br><a class="tel" href="tel:${esc(SET.adviser_phone).replace(/\s/g, '')}">${esc(SET.adviser_phone)}</a></p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><a class="btn" href="tel:${esc(SET.adviser_phone).replace(/\s/g, '')}" style="text-decoration:none;color:inherit">${ic('phone', 18)}Call</a><button class="btn pri" id="ask">Send a request</button></div>`;
   const ask = $('#ask'); if (ask) ask.onclick = () => request();
-  $('#users').innerHTML = DB.people.map(u => `<div class="usr"><span class="av">${esc((u.full_name || u.email || '?')[0])}</span><div>${esc(u.full_name || u.email)}<br><small>${esc(u.job_title || u.email)}</small></div><span class="tag">${{ admin: 'Client admin', download: 'Can download', view: 'View only' }[u.access]}</span></div>`).join('') || '<div class="sample">No users yet.</div>';
+  $('#users').innerHTML = DB.people.map(u => `<div class="usr"><span class="av">${esc((u.full_name || u.email || '?')[0])}</span><div>${esc(u.full_name || u.email)}<br><small>${esc(u.job_title || u.email)}</small></div><span class="tag">${{ admin: 'Level 3', download: 'Level 2', view: 'View only', level1: 'Level 1' }[u.access]}</span></div>`).join('') || '<div class="sample">No users yet.</div>';
   $('#add-user').classList.toggle('hide', !isAdv());
   $('#acts').innerHTML = DB.activity.slice(0, 6).map(a => `<div class="act">${esc(a.text)}<time>${ago(a.created_at)}</time></div>`).join('') || '<div class="sample">Nothing yet.</div>';
   if (isAdv()) renderUploadForm();

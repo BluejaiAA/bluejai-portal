@@ -40,6 +40,8 @@ DATA = {
  'contractors': [{'id': 'cn1', 'client_id': C, 'site_id': None, 'name': 'Gutter contractor', 'work': 'Gutters', 'email': 'g@x.com', 'rams_ok': True, 'insurance_expires': D(100), 'inducted': True, 'on_site': False}],
  'activity': [{'id': 1, 'client_id': C, 'text': 'Amie published Fire risk assessment', 'created_at': D(0)+'T08:00:00Z'}],
  'acknowledgements': [], 'document_versions': [],
+ 'contracts': [{'client_id': C, 'service': 'Competent person service', 'fee': '£250 a month', 'starts_on': D(-200), 'ends_on': None, 'renews_on': D(165), 'notice': '3 months', 'notes': None, 'agreement_path': C + '/contract/agreement.pdf', 'agreement_name': 'agreement.pdf'}],
+ 'invoices': [{'id': 'iv1', 'client_id': C, 'number': 'BJ-0001', 'issued_on': D(-40), 'due_on': D(-10), 'amount': 250, 'status': 'unpaid', 'paid_on': None, 'file_path': None, 'file_name': None}, {'id': 'iv2', 'client_id': C, 'number': 'BJ-0000', 'issued_on': D(-70), 'due_on': D(-40), 'amount': 250, 'status': 'paid', 'paid_on': D(-45), 'file_path': None, 'file_name': None}],
  'library': [{'id': 'lb1', 'title': 'Spray booth and paint mixing room', 'category': 'Workshop', 'description': 'Bodyshop template', 'file_path': 'x/spray.docx', 'file_name': 'spray.docx', 'file_type': 'docx', 'version': '2.0', 'shared': True, 'updated_at': D(-5)+'T10:00:00Z'}, {'id': 'lb2', 'title': 'Manual handling assessment form', 'category': 'Manual handling', 'description': None, 'file_path': 'x/mh.docx', 'file_name': 'mh.docx', 'file_type': 'docx', 'version': '1.0', 'shared': False, 'updated_at': D(-9)+'T10:00:00Z'}],
  'inspection_types': [{'id': 'it1', 'client_id': C, 'name': 'Fire doors', 'description': 'Closers, seals, gaps', 'interval_days': 90, 'sort': 0, 'questions': ['Doors close fully on their own', 'Seals undamaged', 'Not wedged open']}, {'id': 'it2', 'client_id': C, 'name': 'Fire alarm weekly test', 'description': 'Call point', 'interval_days': 7, 'sort': 1}, {'id': 'it3', 'client_id': C, 'name': 'Fixed electrical installation (EICR)', 'description': 'Wiring', 'interval_days': 1825, 'sort': 2}],
  'inspections': [{'id': 'in1', 'client_id': C, 'type_id': 'it1', 'site_id': S1, 'inspected_on': D(-100), 'result': 'pass', 'done_by': 'Dave', 'notes': 'All good', 'file_path': None}, {'id': 'in2', 'client_id': C, 'type_id': 'it2', 'site_id': S1, 'inspected_on': D(-3), 'result': 'advisory', 'done_by': 'Dave', 'notes': 'CP3 slow', 'file_path': 'x/y.pdf'}, {'id': 'in3', 'client_id': C, 'type_id': 'it2', 'site_id': S2, 'inspected_on': D(-2), 'result': 'pass', 'done_by': 'Sue', 'notes': None, 'file_path': None}],
@@ -100,6 +102,11 @@ def handle(route, req):
         return route.fulfill(status=200, headers=hdr, body=json.dumps((rows[0] if rows else None) if single else rows))
     route.fulfill(status=404, headers=hdr, body='{}')
 
+if ROLE == 'level1':
+    for u in DATA['profiles']:
+        if u['id'].endswith('c1'): u['access'] = 'level1'
+    for c in DATA['clients']: c['level1_folders'] = ['off', 'act']
+
 def run():
     errs = []
     with sync_playwright() as p:
@@ -117,7 +124,19 @@ def run():
             pg.goto(f'http://127.0.0.1:{PORT}/index.html'); pg.wait_for_timeout(2500)
             if pg.locator('#app').is_hidden(): print('STUCK', errs, [c for c in calls][-15:]); return
             pg.screenshot(path=f'/tmp/live_{ROLE}_{tag}_home.png')
-            views = ['attention', 'all', 'f-pol', 'f-up', 'visits', 'requests', 'actions', 'signoff', 'training', 'dates', 'accidents', 'coshh', 'contractors', 'pack', 'inspections', 'equipment', 'emergency', 'library', 'f-ra'] + (['clients', 'people', 'settings'] if ROLE == 'adviser' else [])
+            if ROLE == 'level1':
+                nav = pg.evaluate("[...document.querySelectorAll('#snav a.ni')].map(a => a.textContent.trim().replace(/\\d+$/, ''))")
+                quick = pg.evaluate("[...document.querySelectorAll('#quick .qa')].map(b => b.textContent.trim())")
+                for v in ['actions', 'requests', 'visits', 'training', 'f-pol', 'emergency', 'f-ra', 'all']:
+                    pg.evaluate(f"location.hash='{v}'"); pg.wait_for_timeout(300)
+                    print('L1', v, '->', pg.evaluate('location.hash'))
+                    if tag == 'd': pg.screenshot(path=f'/tmp/live_level1_{v}.png')
+                print('L1 nav', tag, nav); print('L1 quick', tag, quick)
+                pg.evaluate("location.hash='home'"); pg.wait_for_timeout(300); pg.click('#q-haz'); pg.wait_for_timeout(300)
+                pg.fill('#hz-x', 'Box blocking fire exit'); pg.click('#g-ok'); pg.wait_for_timeout(800)
+                print('L1 toast', pg.evaluate("document.querySelector('.toast')?.textContent || ''"))
+                ctx.close(); continue
+            views = ['attention', 'all', 'f-pol', 'f-up', 'visits', 'requests', 'actions', 'signoff', 'training', 'dates', 'accidents', 'coshh', 'contractors', 'pack', 'inspections', 'equipment', 'emergency', 'library', 'f-ra', 'contract'] + (['clients', 'people', 'settings'] if ROLE == 'adviser' else [])
             for v in views:
                 pg.evaluate(f"location.hash='{v}'"); pg.wait_for_timeout(250)
                 if tag == 'd': pg.screenshot(path=f'/tmp/live_{ROLE}_{v}.png')

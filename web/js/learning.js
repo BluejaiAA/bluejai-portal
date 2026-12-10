@@ -63,6 +63,9 @@ function elTools() {
 { const _lc = loadClient; loadClient = async function () { await _lc(); await elLoad(); elTools(); }; }
 { const _lb = loadBase; loadBase = async function () { await _lb(); elTools(); }; }
 
+// Level 1 users get My training too (level1.js limits their menu to a short list)
+if (typeof L1_TOOLS !== 'undefined' && !L1_TOOLS.includes('mytraining')) L1_TOOLS.push('mytraining');
+
 // ---------- routing: #learn-<course id> opens the player ----------
 { const _route = route;
   route = function () {
