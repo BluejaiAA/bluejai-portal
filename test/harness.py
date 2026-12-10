@@ -100,6 +100,11 @@ def handle(route, req):
         return route.fulfill(status=200, headers=hdr, body=json.dumps((rows[0] if rows else None) if single else rows))
     route.fulfill(status=404, headers=hdr, body='{}')
 
+if ROLE == 'level1':
+    for u in DATA['profiles']:
+        if u['id'].endswith('c1'): u['access'] = 'level1'
+    for c in DATA['clients']: c['level1_folders'] = ['off', 'act']
+
 def run():
     errs = []
     with sync_playwright() as p:
@@ -117,6 +122,18 @@ def run():
             pg.goto(f'http://127.0.0.1:{PORT}/index.html'); pg.wait_for_timeout(2500)
             if pg.locator('#app').is_hidden(): print('STUCK', errs, [c for c in calls][-15:]); return
             pg.screenshot(path=f'/tmp/live_{ROLE}_{tag}_home.png')
+            if ROLE == 'level1':
+                nav = pg.evaluate("[...document.querySelectorAll('#snav a.ni')].map(a => a.textContent.trim().replace(/\\d+$/, ''))")
+                quick = pg.evaluate("[...document.querySelectorAll('#quick .qa')].map(b => b.textContent.trim())")
+                for v in ['actions', 'requests', 'visits', 'training', 'f-pol', 'emergency', 'f-ra', 'all']:
+                    pg.evaluate(f"location.hash='{v}'"); pg.wait_for_timeout(300)
+                    print('L1', v, '->', pg.evaluate('location.hash'))
+                    if tag == 'd': pg.screenshot(path=f'/tmp/live_level1_{v}.png')
+                print('L1 nav', tag, nav); print('L1 quick', tag, quick)
+                pg.evaluate("location.hash='home'"); pg.wait_for_timeout(300); pg.click('#q-haz'); pg.wait_for_timeout(300)
+                pg.fill('#hz-x', 'Box blocking fire exit'); pg.click('#g-ok'); pg.wait_for_timeout(800)
+                print('L1 toast', pg.evaluate("document.querySelector('.toast')?.textContent || ''"))
+                ctx.close(); continue
             views = ['attention', 'all', 'f-pol', 'f-up', 'visits', 'requests', 'actions', 'signoff', 'training', 'dates', 'accidents', 'coshh', 'contractors', 'pack', 'inspections', 'equipment', 'emergency', 'library', 'f-ra'] + (['clients', 'people', 'settings'] if ROLE == 'adviser' else [])
             for v in views:
                 pg.evaluate(f"location.hash='{v}'"); pg.wait_for_timeout(250)
