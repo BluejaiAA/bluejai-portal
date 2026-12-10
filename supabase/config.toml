@@ -15,3 +15,6 @@ verify_jwt = false   # checks the signed-in user itself (works with Supabase's n
 
 [functions.notify]
 verify_jwt = false   # checks the signed-in user itself
+
+[functions.training]
+verify_jwt = false   # checks the signed-in user itself
