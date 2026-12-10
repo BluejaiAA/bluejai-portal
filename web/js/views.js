@@ -3,6 +3,8 @@ const TOOL_ICONS = { actions: 'act', signoff: 'sig', training: 'trn', dates: 'be
 
 function siteButtons() {
   if (DB.sites.length < 2) return '';
+  // more than three sites: a drop-down, so long names don't get squashed
+  if (DB.sites.length > 3) return `<label class="vh" for="site-sel">Choose a site</label><select class="site-sel" id="site-sel" data-sitesel>${[['all', 'All sites'], ...DB.sites.map(s => [s.id, s.name])].map(([id, n]) => `<option value="${id}" ${S.site === id ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
   return [...DB.sites.map(s => [s.id, s.name]), ['all', 'All sites']].map(([id, n]) => `<button data-site="${id}" aria-pressed="${S.site === id}">${esc(n)}</button>`).join('');
 }
 function folderLinks() {

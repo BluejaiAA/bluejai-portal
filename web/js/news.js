@@ -18,3 +18,10 @@ loadNews = async function () {
   $('#tk').innerHTML = one + one.replace(/<a /g, '<a aria-hidden="true" tabindex="-1" ');
 };
 { const _lc = loadClient; loadClient = async function () { await _lc(); if (!$('#app').classList.contains('hide')) loadNews(); }; }
+
+// site drop-down (clients with more than three sites)
+document.addEventListener('change', e => {
+  const sel = e.target.closest('[data-sitesel]'); if (!sel) return;
+  S.site = sel.value; store.set('portal-site-' + S.client, S.site);
+  toast(S.site === 'all' ? 'Showing all sites' : 'Showing ' + siteName(S.site)); render();
+});
