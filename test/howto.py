@@ -4,7 +4,7 @@ import sys, os, json, time, re, glob
 VID = sys.argv[1]
 LEVEL_OF = {'signin': 'admin', 'documents': 'level1', 'hazard': 'level1', 'accident': 'download', 'check7': 'download', 'inspection': 'download',
             'toolbox': 'download', 'actions': 'download', 'emergency': 'level1', 'calendar': 'download', 'sites': 'admin'}
-LEVEL = LEVEL_OF[VID]
+LEVEL = LEVEL_OF.get(VID, 'admin' if VID.startswith('adv') or VID.endswith('_l3') else 'download' if VID.endswith('_l2') else 'level1')
 src = open('/home/claude/bluejai-portal/test/demo.py').read().split('\nimport json\nfrom playwright')[0]
 sys.argv = ['demo.py', LEVEL]
 g = {'__name__': 'howto'}
@@ -12,6 +12,23 @@ exec(src, g)
 DATA, C, ME = g['DATA'], g['C'], g['ME']
 inner = g['g']; PORT, jwt, base_handle = inner['PORT'], inner['jwt'], inner['handle']
 for d in DATA['documents']: d['storage_path'] = f"{C}/{d['id']}.pdf"
+DATA['clients'][0]['courses'] = ['ISO', 'DST', 'LEV', 'VEH', 'HAV']
+_D = g['D']
+def _res(uid, nm, em, code, title, md, sc, ok, dd):
+    return {'id': f'cr-{uid[-2:]}-{code}', 'client_id': C, 'user_id': uid, 'name': nm, 'email': em, 'course_code': code, 'course_title': title, 'version': '1.0', 'modules_done': md, 'score': sc, 'out_of': 20 if sc is not None else None,
+            'attempts': 1, 'passed': ok, 'completed_at': (_D(dd) + 'T10:00:00Z') if ok else None, 'expires_on': _D(dd + 365) if ok else None, 'cert_no': f'BJ-{code}-10{abs(dd):02d}' if ok else None, 'updated_at': _D(dd) + 'T10:00:00Z'}
+U = {'c2': '00000000-0000-0000-0000-0000000000c2', 'c3': '00000000-0000-0000-0000-0000000000c3', 'c4': '00000000-0000-0000-0000-0000000000c4'}
+DATA['course_results'] = [
+  _res('00000000-0000-0000-0000-0000000000f1', 'Ffion Fuse', 'ffion@markswithsparks.example', 'ISO', 'Clear the Air: Isocyanates and COSHH in the Body Shop', 5, 19, True, -6),
+  _res('00000000-0000-0000-0000-0000000000f2', 'Owen Ohm', 'owen@markswithsparks.example', 'LEV', 'Extraction Action: Using LEV Properly in the Workshop', 3, None, False, -2),
+  _res('00000000-0000-0000-0000-0000000000f1', 'Ffion Fuse', 'ffion@markswithsparks.example', 'DST', 'Dust Up: Sanding, Filler and Brake Dust in the Workshop', 5, 18, True, -3),
+  _res('00000000-0000-0000-0000-0000000000f2', 'Owen Ohm', 'owen@markswithsparks.example', 'VEH', 'Mind the Motor: Vehicle Movements in Garages and Body Shops', 5, 14, False, -1),
+]
+if VID.startswith('adv'):
+    me = [p_ for p_ in DATA['profiles'] if p_['id'] == ME][0]
+    me.update({'role': 'adviser', 'full_name': 'Amie Angell', 'email': 'amie@bluejai.co.uk', 'job_title': 'Adviser'})
+import datetime as _dt
+dt_now = lambda: _dt.datetime.now(_dt.UTC).replace(tzinfo=None).isoformat() + 'Z'
 PDF = open('/home/claude/video/howto/sample.pdf', 'rb').read()
 SIGNED_IN = VID != 'signin'
 tok2 = jwt({'sub': ME, 'aal': 'aal2', 'amr': [{'method': 'password', 'timestamp': 1}, {'method': 'totp', 'timestamp': 2}], 'exp': 4102444800, 'role': 'authenticated'})
@@ -19,9 +36,34 @@ tok1 = jwt({'sub': ME, 'aal': 'aal1', 'amr': [{'method': 'password', 'timestamp'
 WHO = g['WHO']
 def sess(t): return {'access_token': t, 'refresh_token': 'r', 'expires_at': 4102444800, 'expires_in': 3600, 'token_type': 'bearer', 'user': {'id': ME, 'email': WHO[2], 'factors': [{'id': 'f1', 'factor_type': 'totp', 'status': 'verified'}]}}
 HDR = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*', 'content-type': 'application/json'}
+CODES = ['ISO', 'LEV', 'DST', 'VEH', 'HAV']
+def cfile(code, name):
+    if name.endswith('.mp4'): return open(f'/home/claude/ww/small/{name}', 'rb').read()
+    return open(f'/home/claude/ww/{code}_v1.0/{name}', 'rb').read()
+CT = {'mp4': 'video/mp4', 'jpg': 'image/jpeg', 'json': 'application/json'}
+CERT = [1040]
 def handle(route, req):
     url, m = req.url, req.method
     path = re.sub(r'^https://mock\.supabase\.co', '', url)
+    pth = path.split('?')[0]
+    if pth.startswith('/storage/v1/object/list/courses'):
+        return route.fulfill(status=200, headers=HDR, body=json.dumps([{'name': c, 'id': None} for c in CODES]))
+    mc = re.match(r'/storage/v1/object/sign/courses/(\w+)/(.+)$', pth)
+    if mc and m == 'POST':
+        return route.fulfill(status=200, headers=HDR, body=json.dumps({'signedURL': f'/object/sign/courses/{mc.group(1)}/{mc.group(2)}?token=t'}))
+    if mc and m == 'GET':
+        n = mc.group(2); return route.fulfill(status=200, headers={**HDR, 'content-type': CT[n.rsplit('.', 1)[1]]}, body=cfile(mc.group(1), n))
+    mc = re.match(r'/storage/v1/object/(?:authenticated/)?courses/(\w+)/(.+)$', pth)
+    if mc and m == 'GET':
+        n = mc.group(2); return route.fulfill(status=200, headers={**HDR, 'content-type': CT[n.rsplit('.', 1)[1]]}, body=cfile(mc.group(1), n))
+    if pth == '/rest/v1/rpc/course_progress':
+        return route.fulfill(status=204, headers=HDR, body='')
+    if pth == '/rest/v1/rpc/course_complete':
+        b = json.loads(req.post_data or '{}'); ok = b['got'] >= b['pass_mark']; CERT[0] += 1
+        row = {'id': f'cr-{CERT[0]}', 'client_id': C, 'user_id': ME, 'name': WHO[0], 'email': WHO[2], 'course_code': b['code'], 'course_title': b['title'], 'version': b['ver'], 'modules_done': 5,
+               'score': b['got'], 'out_of': b['total'], 'attempts': 1, 'passed': ok, 'completed_at': dt_now() if ok else None, 'expires_on': (g['D'](365) if ok else None), 'cert_no': f"BJ-{b['code']}-{CERT[0]}" if ok else None, 'updated_at': dt_now()}
+        DATA['course_results'] = [r for r in DATA.get('course_results', []) if r['course_code'] != b['code'] or r['user_id'] != ME] + [row]
+        return route.fulfill(status=200, headers=HDR, body=json.dumps(row))
     if m == 'GET' and '/storage/v1/object/sign/' in path and 'token=' in path:
         return route.fulfill(status=200, headers={**HDR, 'content-type': 'application/pdf'}, body=PDF)
     if path.startswith('/auth/v1/token') and m == 'POST':

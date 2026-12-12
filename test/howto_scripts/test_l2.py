@@ -1,0 +1,7 @@
+pg.evaluate('window.__untitle()'); W(400)
+nav('courses'); W(1800); pg.evaluate("document.querySelector('.cr-table')?.scrollIntoView()"); W(500)
+pg.screenshot(path='/tmp/tc_l2.jpg', type='jpeg', quality=80)
+print('rows', pg.locator('.cr-table tbody tr').count())
+with ctx.expect_page() as np_: pg.locator('.cr-table [data-crcert]').first.click()
+cp = np_.value; cp.wait_for_load_state(); print('cert title', cp.title()); cp.close()
+nav('training'); W(1200); pg.screenshot(path='/tmp/tc_matrix.jpg', type='jpeg', quality=80)
