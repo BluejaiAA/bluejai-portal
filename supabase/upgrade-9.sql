@@ -90,3 +90,8 @@ do $$ begin
     grant all on public.toolbox_talks, public.toolbox_attendees to service_role;
   end if;
 end $$;
+
+-- 5. reminder emails: weekly (Monday) or monthly (1st), never daily
+alter table public.clients add column if not exists reminder_frequency text not null default 'off'
+  check (reminder_frequency in ('off','weekly','monthly'));
+update public.clients set reminder_frequency = 'weekly' where reminders and reminder_frequency = 'off';

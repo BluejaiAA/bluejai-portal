@@ -99,7 +99,7 @@ $('#logout').onclick = signOut;
 $('#me-btn').onclick = () => {
   const isClient = S.me.role === 'client';
   const remOn = isClient && !!(typeof client === 'function' && client()?.reminders);
-  const box = remOn ? `<label style="display:flex;gap:10px;align-items:center;margin:12px 0"><input type="checkbox" id="me-rem" ${S.me.email_reminders !== false ? 'checked' : ''} style="width:auto"> Email me reminders when reviews, checks, training or actions are coming due</label>` : '';
+  const box = remOn ? `<label style="display:flex;gap:10px;align-items:center;margin:12px 0"><input type="checkbox" id="me-rem" ${S.me.email_reminders !== false ? 'checked' : ''} style="width:auto"> Email me the ${client()?.reminder_frequency === 'monthly' ? 'monthly' : 'weekly'} reminder summary when reviews, checks, training or actions are coming due</label>` : '';
   dialog('Your account', `<p><b>${esc(S.me.full_name || '')}</b><br>${esc(S.me.email)}</p>${box}<p class="muted">To change your password, sign out and use “Forgotten your password?”. If you get a new phone, ask ${esc(SET.adviser_name)} to reset your authenticator app.</p>`, remOn ? 'Save' : 'Close', async () => {
     if (!remOn) return;
     const on = $('#me-rem').checked;
