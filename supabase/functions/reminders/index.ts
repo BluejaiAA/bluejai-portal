@@ -38,6 +38,36 @@ Deno.serve(async (req) => {
       adviserLines.push(`<h3 style="font-size:15px;margin:16px 0 4px">${esc(c.name)}</h3><ul>${lines.join("")}</ul>`);
     }
   }
+  // each responsible person gets their own actions: due in 7 days, due today, or a week overdue
+  const mine = new Map<string, string[]>();
+  for (const c of clients ?? []) {
+    const { data: ac } = await sb.from("actions").select("title, due_on, assignees").eq("client_id", c.id).neq("status", "done").in("due_on", [iso(addDays(7)), today, iso(addDays(-7))]);
+    for (const a of ac ?? []) for (const p of (a.assignees ?? []) as { email?: string }[]) {
+      const e = (p.email ?? "").toLowerCase(); if (!e) continue;
+      const when = a.due_on === today ? "is due <b>today</b>" : a.due_on! < today ? `was due on ${ukDate(a.due_on!)} and is <b>overdue</b>` : `is due on ${ukDate(a.due_on!)}`;
+      mine.set(e, [...(mine.get(e) ?? []), `<li><b>${esc(a.title)}</b> (${esc(c.name)}) ${when}</li>`]);
+    }
+  }
+  for (const [e, l] of mine) await sendEmail([e], "Your health and safety actions",
+    layout("Your actions", `<p>You're responsible for:</p><ul>${l.join("")}</ul><p>When one is done, mark it done in the portal or tell your manager.</p>`, { text: "Open the action tracker", url: `${s.url}/#actions` }), { replyTo: s.email });
+
+  // the 7-day RIDDOR check: 7 days after an injury, ask the person who reported it.
+  // This goes to every client, whether or not they have reminders switched on.
+  const { data: inj } = await sb.from("incidents").select("id, ref, incident_type, occurred_on, description, injury, client_id, profiles:reported_by(email, full_name), clients(name, active)")
+    .in("incident_type", ["First aid", "Lost time", "Ill health"]).is("riddor_check", null).is("riddor_nudged_at", null)
+    .lte("occurred_on", iso(addDays(-7))).gte("occurred_on", iso(addDays(-15)));
+  for (const i of inj ?? []) {
+    const to = (i as any).profiles?.email, cn = (i as any).clients?.name;
+    if (!(i as any).clients?.active) continue;
+    if (to) await sendEmail([to], `7-day check: ${i.ref || "accident"} at ${cn}`,
+      layout("A quick check on the accident you reported", `<p>A week ago you reported this ${esc(i.incident_type.toLowerCase())} at ${esc(cn)}:</p>
+        <p style="background:#f4f7fb;padding:12px 14px;border-radius:10px">${esc(i.ref || "")} · ${ukDate(i.occurred_on)}<br>${esc(i.injury || i.description || "")}</p>
+        <p><b>Has the injured person been off work, or unable to do their normal work, for more than 7 days in a row?</b> (Don't count the day of the accident, but do count weekends and days off.)</p>
+        <p>If so, it has to be reported to HSE within 15 days of the accident. Please answer in the portal so ${esc(s.name)} can deal with it.</p>`,
+        { text: "Answer in the portal", url: `${s.url}/#accidents` }), { replyTo: s.email });
+    await sb.from("incidents").update({ riddor_nudged_at: new Date().toISOString() }).eq("id", i.id);
+  }
+
   if (adviserLines.length) await sendEmail([s.email], "Portal reminders sent today", layout("Reminders sent to clients today", adviserLines.join("")));
   return json({ ok: true, clients: adviserLines.length });
 });

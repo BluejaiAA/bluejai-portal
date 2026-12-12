@@ -195,3 +195,36 @@
   #att-btn{display:none}
 }
 .ring.big svg text{display:none}
+
+/* responsible people */
+.rp-box{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:4px 10px;display:grid}
+.chk.rp{align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);margin:0}.chk.rp:last-child{border-bottom:0}
+.chk.rp span{display:grid}.chk.rp small{color:var(--mute);font-size:13px;font-weight:500}
+.rp-add{margin:8px 0 4px}.rp-add summary{cursor:pointer;font-weight:600;color:var(--blue);min-height:36px;display:flex;align-items:center}
+.rp-add .btn{margin-top:8px}
+.unalloc{font-style:normal;font-weight:700;color:#b42323}
+/* 7-day accident check */
+.rd-banner{display:flex;align-items:center;gap:14px;padding:14px 16px;margin:0 0 16px;border-radius:16px;background:#fff4e0;border:1px solid #f3d08a}
+.rd-banner .rd-ic{width:42px;height:42px;border-radius:12px;background:#fde3b0;color:#8a5a00;display:grid;place-items:center;flex:none}
+.rd-banner div{flex:1;min-width:0;display:grid;gap:2px}.rd-banner b{font-size:16px}.rd-banner span{color:#5b4a26;font-size:14px}
+@media (max-width:600px){.rd-banner{flex-wrap:wrap}.rd-banner .btn{width:100%}}
+/* site comparison */
+.sc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-bottom:14px}
+.sc-card{text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:18px;padding:16px;cursor:pointer;font:inherit;color:inherit;box-shadow:0 6px 18px rgba(13,26,60,.05)}
+.sc-card:hover{border-color:var(--blue)}
+.sc-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.sc-h b{font-size:16px}
+.sc-p{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.sc-card.good .sc-p{color:#0b6b46}.sc-card.warn .sc-p{color:#8a5a00}.sc-card.bad .sc-p{color:#b42323}
+.sc-bar{height:8px;border-radius:99px;background:#e9eef7;margin:10px 0 12px;overflow:hidden}.sc-bar i{display:block;height:100%;background:#2F6FD0;border-radius:99px}
+.sc-card.good .sc-bar i{background:#1a9a63}.sc-card.warn .sc-bar i{background:#e09b00}.sc-card.bad .sc-bar i{background:#d93636}
+.sc-card dl{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}.sc-card dl div{display:grid}
+.sc-card dt{font-size:12.5px;color:var(--mute)}.sc-card dd{margin:0;font-weight:700;font-size:17px}.sc-card dd.r{color:#b42323}
+/* toolbox talk signatures */
+.sg-row{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.sg-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.sg-pad{width:100%;height:auto;aspect-ratio:10/3;border:2px dashed #b8c4da;border-radius:12px;background:#fff;touch-action:none;display:block}
+.sg-img{height:60px;background:#fff;border-radius:8px}
+.sg-b{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+/* calendar */
+.cal-opts{display:grid;gap:8px;margin:0 0 14px}.cal-opts .btn{justify-content:flex-start}
+.cal-copy{display:flex;gap:8px}.cal-copy input{flex:1;min-width:0;font-size:13px}

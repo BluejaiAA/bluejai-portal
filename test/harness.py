@@ -29,13 +29,14 @@ DATA = {
  'visits': [{'id': 'v1', 'client_id': C, 'site_id': None, 'visit_type': 'Safety MOT', 'starts_at': D(20)+'T09:30:00Z', 'ends_at': D(20)+'T12:30:00Z', 'location': 'Cardiff', 'agenda': [{'item': 'Walk-round', 'who': 'Manager'}], 'did': [], 'status': 'planned', 'report_document_id': None},
             {'id': 'v0', 'client_id': C, 'site_id': None, 'visit_type': 'Safety MOT', 'starts_at': D(-30)+'T09:30:00Z', 'ends_at': D(-30)+'T12:30:00Z', 'location': 'Cardiff', 'agenda': [], 'did': ['Inspected workshop'], 'status': 'done', 'report_document_id': None}],
  'actions': [{'id': 'x1', 'client_id': C, 'site_id': None, 'visit_id': 'v0', 'title': 'Book LEV exam', 'owner': 'Director', 'due_on': D(-5), 'source': 'Visit', 'status': 'open'}],
- 'staff': [{'id': 'st1', 'client_id': C, 'site_id': S1, 'name': 'Sprayer 1', 'job_role': 'Sprayer', 'email': 's1@x.com', 'active': True}],
+ 'staff': [{'id': 'st1', 'client_id': C, 'site_id': S1, 'name': 'Sprayer 1', 'job_role': 'Sprayer', 'email': 's1@x.com', 'active': True, 'responsible': True}, {'id': 'st2', 'client_id': C, 'site_id': S1, 'name': 'Shop Manager', 'job_role': 'Manager', 'email': 'mgr@x.com', 'active': True, 'responsible': True}],
  'signoffs': [{'id': 'so1', 'client_id': C, 'document_id': 'dddddddd-0000-0000-0000-000000000003', 'sent_at': D(-3)+'T09:00:00Z', 'documents': {'title': 'Spray booth and paint mixing room'}}],
  'signoff_people': [{'id': 'sp1', 'signoff_id': 'so1', 'staff_id': 'st1', 'user_id': None, 'name': 'Sprayer 1', 'signed_at': None}, {'id': 'sp2', 'signoff_id': 'so1', 'staff_id': None, 'user_id': '00000000-0000-0000-0000-0000000000c1', 'name': 'Director', 'signed_at': None}],
  'courses': [{'id': 'c1', 'client_id': None, 'name': 'Induction', 'sort': 1}, {'id': 'c2', 'client_id': None, 'name': 'Face-fit test', 'sort': 2}],
  'training': [{'id': 't1', 'client_id': C, 'staff_id': 'st1', 'course_id': 'c2', 'completed_on': D(-300), 'expires_on': D(30)}],
  'key_dates': [{'id': 'k1', 'client_id': C, 'site_id': S1, 'title': 'LOLER exam', 'category': 'Work equipment', 'due_on': D(13), 'reminders': True}],
- 'incidents': [{'id': 'i1', 'client_id': C, 'site_id': S1, 'incident_type': 'Near miss', 'occurred_on': D(-3), 'location': 'Bay 4', 'injury': 'No injury', 'description': 'Bonnet slipped', 'riddor': False, 'status': 'Closed'}],
+ 'toolbox_talks': [], 'toolbox_attendees': [],
+ 'incidents': [{'id': 'i9', 'ref': 'INC-0009', 'client_id': C, 'site_id': S1, 'incident_type': 'Lost time', 'occurred_on': D(-8), 'location': 'Bay 2', 'injury': 'Cut hand', 'description': 'Cut on panel edge', 'riddor': False, 'status': 'Reported', 'reported_by': '00000000-0000-0000-0000-0000000000c1', 'riddor_check': None}, {'id': 'i1', 'client_id': C, 'site_id': S1, 'incident_type': 'Near miss', 'occurred_on': D(-3), 'location': 'Bay 4', 'injury': 'No injury', 'description': 'Bonnet slipped', 'riddor': False, 'status': 'Closed'}],
  'coshh': [{'id': 'co1', 'client_id': C, 'site_id': None, 'product': '2K clear coat', 'used_for': 'Top coat', 'hazards': ['Flammable', 'May cause asthma'], 'controls': 'Booth, RPE', 'assessment_ref': 'HS-01', 'sds_document_id': None}],
  'contractors': [{'id': 'cn1', 'client_id': C, 'site_id': None, 'name': 'Gutter contractor', 'work': 'Gutters', 'email': 'g@x.com', 'rams_ok': True, 'insurance_expires': D(100), 'inducted': True, 'on_site': False}],
  'activity': [{'id': 1, 'client_id': C, 'text': 'Amie published Fire risk assessment', 'created_at': D(0)+'T08:00:00Z'}],
@@ -136,10 +137,35 @@ def run():
                 pg.fill('#hz-x', 'Box blocking fire exit'); pg.click('#g-ok'); pg.wait_for_timeout(800)
                 print('L1 toast', pg.evaluate("document.querySelector('.toast')?.textContent || ''"))
                 ctx.close(); continue
-            views = ['attention', 'all', 'f-pol', 'f-up', 'visits', 'requests', 'actions', 'signoff', 'training', 'dates', 'accidents', 'coshh', 'contractors', 'pack', 'inspections', 'equipment', 'emergency', 'library', 'f-ra', 'contract'] + (['clients', 'people', 'settings'] if ROLE == 'adviser' else [])
+            views = ['attention', 'all', 'f-pol', 'f-up', 'visits', 'requests', 'actions', 'signoff', 'training', 'dates', 'accidents', 'coshh', 'contractors', 'pack', 'inspections', 'equipment', 'emergency', 'library', 'f-ra', 'contract', 'toolbox', 'sites'] + (['clients', 'people', 'settings'] if ROLE == 'adviser' else [])
             for v in views:
                 pg.evaluate(f"location.hash='{v}'"); pg.wait_for_timeout(250)
                 if tag == 'd': pg.screenshot(path=f'/tmp/live_{ROLE}_{v}.png')
+            if tag == 'd' and ROLE == 'client':
+                # responsible people on an action
+                pg.evaluate("location.hash='actions'"); pg.wait_for_timeout(300)
+                pg.evaluate("actionDialog()"); pg.wait_for_timeout(300)
+                pg.fill('#na-t', 'Fix loose step'); pg.click('#g-ok'); pg.wait_for_timeout(300)
+                print('F3 no-owner error:', pg.evaluate("document.querySelector('#g-err')?.textContent"))
+                pg.locator('[data-rp]').first.check(); pg.click('#g-ok'); pg.wait_for_timeout(700)
+                print('F3 action saved with', pg.evaluate("JSON.stringify(DB.actions.find(a => a.title === 'Fix loose step')?.assignees)"))
+                pg.screenshot(path='/tmp/live_client_actions2.png')
+                # 7-day check banner and answer
+                pg.evaluate("location.hash='home'"); pg.wait_for_timeout(300)
+                print('F3 banner:', pg.evaluate("!!document.querySelector('#rd-home .rd-banner')"))
+                pg.screenshot(path='/tmp/live_client_home_rd.png')
+                pg.click('#rd-home [data-rdcheck]'); pg.wait_for_timeout(300); pg.screenshot(path='/tmp/live_client_rd_dialog.png')
+                pg.locator('input[name=rd][value=no]').check(force=True); pg.click('#g-ok'); pg.wait_for_timeout(600)
+                # toolbox talk with a signature
+                pg.evaluate("location.hash='toolbox'"); pg.wait_for_timeout(300); pg.click('#tb-new'); pg.wait_for_timeout(300)
+                pg.fill('#tbt-t', 'Manual handling refresher'); pg.locator('[data-tba]').first.check(); pg.fill('#tbt-x', 'Visitor Vic'); pg.click('#g-ok'); pg.wait_for_timeout(900); print('F3 after save:', pg.evaluate("[document.querySelector('#dlg h3')?.textContent, document.querySelector('#g-err')?.textContent, DB.talks.length, DB.attendees.length]")); pg.screenshot(path='/tmp/live_client_tbsave.png')
+                pad = pg.locator('.sg-pad').first; bb = pad.bounding_box()
+                pg.mouse.move(bb['x'] + 20, bb['y'] + 30); pg.mouse.down(); pg.mouse.move(bb['x'] + 120, bb['y'] + 60, steps=8); pg.mouse.move(bb['x'] + 200, bb['y'] + 20, steps=8); pg.mouse.up()
+                pg.locator('[data-sgsave]').first.click(); pg.wait_for_timeout(500); pg.screenshot(path='/tmp/live_client_sign.png')
+                pg.click('#g-ok'); pg.wait_for_timeout(700); pg.screenshot(path='/tmp/live_client_toolbox2.png')
+                print('F3 talks', pg.evaluate("DB.talks.length"), 'signed', pg.evaluate("DB.attendees.filter(a => a.signed_at).length"))
+                pg.evaluate("location.hash='sites'"); pg.wait_for_timeout(300); pg.screenshot(path='/tmp/live_client_sites2.png')
+                pg.evaluate("location.hash='week'"); pg.wait_for_timeout(300); print('F3 cal button', pg.evaluate("!!document.querySelector('#cal-add')"))
             if tag == 'd':
                 pg.evaluate("location.hash='all'"); pg.wait_for_timeout(200)
                 pg.locator('#list .doc').first.click(); pg.wait_for_timeout(600); pg.screenshot(path=f'/tmp/live_{ROLE}_doc.png'); pg.keyboard.press('Escape')

@@ -20,7 +20,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const me = await caller(req);
   if (!me || me.aal !== "aal2") return json({ error: "Not signed in" }, 401);
-  const { type, id } = await req.json().catch(() => ({}));
+  const body = await req.json().catch(() => ({})); const { type, id } = body;
   const sb = admin();
   const s = await settings();
   const isAdviser = me.role === "adviser";
@@ -56,6 +56,33 @@ Deno.serve(async (req) => {
         await sendEmail([s.email], `${cn} sent you a document: ${d.title}`,
           layout(`New upload from ${cn}`, `<p><b>${esc(me.full_name)}</b> uploaded <b>${esc(d.title)}</b>${d.summary ? `:<br>${esc(d.summary)}` : "."}</p>`,
             { text: "Review and file it", url: `${s.url}/#f-up` }), { replyTo: me.email });
+        return json({ ok: true });
+      }
+      case "action": {   // tell newly allocated responsible people about an action
+        const { data: a } = await sb.from("actions").select("*, sites(name)").eq("id", id).single();
+        if (!a || !allowed(a.client_id) || a.status === "done") return json({ ok: true, sent: 0 });
+        const want: string[] = Array.isArray(body.emails) ? body.emails : [];
+        const ok = (a.assignees ?? []).map((x: { email?: string }) => (x.email ?? "").toLowerCase()).filter(Boolean);
+        const to = [...new Set(want.map((e) => String(e).toLowerCase()).filter((e) => ok.includes(e)))];
+        if (!to.length) return json({ ok: true, sent: 0 });
+        const cn = await clientName(a.client_id);
+        await sendEmail(to, `Action for you: ${a.title}`,
+          layout("You've been given a health and safety action", `<p>${esc(me.full_name || "Someone")} at ${esc(cn)} has made you responsible for this action:</p>
+            <p style="background:#f4f7fb;padding:12px 14px;border-radius:10px;font-size:16px"><b>${esc(a.title)}</b></p>
+            <p>${a.due_on ? `<b>Due:</b> ${ukDate(a.due_on)}<br>` : ""}${a.priority ? `<b>Priority:</b> ${esc(a.priority)}<br>` : ""}${(a as any).sites?.name ? `<b>Site:</b> ${esc((a as any).sites.name)}<br>` : ""}${a.source ? `<b>From:</b> ${esc(a.source)}` : ""}</p>
+            <p>When it's done, mark it done in the portal, or tell your manager.</p>`,
+            { text: "Open the action tracker", url: `${s.url}/#actions` }), { replyTo: me.email || s.email });
+        return json({ ok: true, sent: to.length });
+      }
+      case "riddor": {   // the 7-day check says it may need reporting -> Amie
+        const { data: i } = await sb.from("incidents").select("*, sites(name)").eq("id", id).single();
+        if (!i || !allowed(i.client_id) || i.riddor_check !== "yes") return json({ ok: true });
+        const cn = await clientName(i.client_id);
+        const by = new Date(i.occurred_on); by.setDate(by.getDate() + 15);
+        await sendEmail([s.email], `URGENT, RIDDOR over-7-day injury: ${cn}`,
+          layout(`Over-7-day injury at ${cn}`, `<p style="background:#ffe1e1;color:#8a1c1c;padding:10px 14px;border-radius:10px"><b>${esc(me.full_name || "The reporter")} has confirmed the injured person has been off, or unable to do their normal work, for more than 7 days.</b> This needs reporting to HSE within 15 days of the accident, so by <b>${ukDate(by.toISOString().slice(0, 10))}</b>.</p>
+            <p><b>Report:</b> ${esc(i.ref || "")} ${esc(i.incident_type)}<br><b>When:</b> ${ukDate(i.occurred_on)}<br><b>Where:</b> ${esc(i.location)}${(i as any).sites?.name ? ` (${esc((i as any).sites.name)})` : ""}<br><b>Injury:</b> ${esc(i.injury)}</p><p>${esc(i.description).replace(/\n/g, "<br>")}</p>`,
+            { text: "Open in the portal", url: `${s.url}/#accidents` }), { replyTo: me.email });
         return json({ ok: true });
       }
       case "incident": {   // client -> Amie (urgent if RIDDOR)
