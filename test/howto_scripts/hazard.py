@@ -1,0 +1,8 @@
+title('How-to', 'Report a hazard', 'Spotted something that could hurt someone?'); W(2800); pg.evaluate('window.__untitle()'); W(700)
+cap(1, 'On the home page, tap <u>Report a hazard</u>', 300); click('#q-haz', after=900)
+cap(2, 'Add a photo if you can (optional)', 1800)
+cap(3, 'Say what the hazard is', 200); typ('#hz-x', 'Extension lead trailing across the stores walkway')
+cap(4, 'Say where it is', 200); typ('#hz-w', 'Stores, by the back door')
+cap(5, 'Choose how serious it could be', 300); click('text=Could seriously hurt someone', after=900)
+cap(6, 'Tap <u>Send</u>. Amie and your manager are told straight away', 300); click('#g-ok', after=2200)
+cap(0, 'An action is raised so someone makes it safe', 2400)

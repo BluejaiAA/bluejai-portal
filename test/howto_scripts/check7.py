@@ -1,0 +1,6 @@
+title('How-to', 'Answer the 7-day accident check', 'Was anyone off work for more than 7 days?'); W(2800); pg.evaluate('window.__untitle()'); W(700)
+cap(1, 'A week after an injury, a yellow banner appears on your home page', 2200)
+cap(2, 'Tap <u>Answer now</u>', 300); click('#rd-home [data-rdcheck]', after=1200)
+cap(3, 'Choose Yes, No or Not sure yet', 300); click('label:has(input[name=rd][value=no])', after=900)
+cap(4, 'Tap <u>Save answer</u>', 300); click('#g-ok', after=1600)
+cap(0, 'If it\'s yes, Amie is emailed so it can be reported to HSE within 15 days', 3000)

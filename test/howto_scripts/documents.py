@@ -1,0 +1,8 @@
+title('How-to', 'Find and open a document', 'Risk assessments, procedures and more'); W(2800); pg.evaluate('window.__untitle()'); W(700)
+cap(1, 'Tap <u>All documents</u> in the menu', 300); click('#snav a.ni:has-text("All documents")', after=900)
+cap(2, 'Use the chips to filter, or scroll to the folder you need', 1800)
+cap(3, 'Or search: press / or click the search bar, then type', 300); click('#gs', after=200); pg.locator('#gs').press_sequentially('ladders', delay=90); W(1600)
+pg.keyboard.press('Enter'); W(900)
+cap(4, 'Tap a document to open it', 300); click('#list .doc', after=2500)
+cap(5, 'Read it here, or tap <u>Download</u> to save or print it', 2800)
+cap(0, 'If something needs changing, tap <u>Request a change</u>', 2500)

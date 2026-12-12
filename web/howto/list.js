@@ -1,0 +1,17 @@
+// The portal's help videos. Used by the How-to videos page in the portal and the public page at /howto/.
+// who: 'all' = every user, 'l2' = Level 2, Level 3 and Amie (not Level 1).
+// To add a training video later: put the .mp4 and a .jpg poster in this folder and add a line to TRAINING.
+window.HOWTO = [
+  { id: 'tour', t: 'Full tour of the portal', d: 'A 2-minute tour of everything, at all three access levels.', len: '2:20', who: 'l2', sound: true },
+  { id: 'signin', t: 'Sign in', d: 'Your email, your password, then the 6-digit code from your authenticator app.', len: '0:22', who: 'all' },
+  { id: 'documents', t: 'Find and open a document', d: 'Browse, filter or search, then read or download it.', len: '0:22', who: 'all' },
+  { id: 'hazard', t: 'Report a hazard', d: 'Spotted something that could hurt someone? Tell us in a minute.', len: '0:23', who: 'all' },
+  { id: 'accident', t: 'Report an accident or near miss', d: 'What happened, where, and any injury.', len: '0:25', who: 'all' },
+  { id: 'check7', t: 'Answer the 7-day accident check', d: 'A week after an injury: was anyone off work for more than 7 days?', len: '0:17', who: 'all' },
+  { id: 'emergency', t: 'Find emergency information', d: 'The 999 address, muster point, key contacts and where to turn things off.', len: '0:19', who: 'all' },
+  { id: 'inspection', t: 'Record an inspection', d: 'Van checks, fire alarm tests and more, with a quick yes or no checklist.', len: '0:24', who: 'l2' },
+  { id: 'toolbox', t: 'Run a toolbox talk', d: 'Tick who attended, collect signatures on the phone, print the sheet.', len: '0:23', who: 'l2' },
+  { id: 'actions', t: 'Complete an action', d: 'Mark an action done, with a note or a photo as proof.', len: '0:22', who: 'l2' },
+  { id: 'calendar', t: 'Add dates to your calendar', d: 'Visits and due dates in Outlook, Google or your iPhone.', len: '0:19', who: 'l2' },
+];
+window.TRAINING = [];

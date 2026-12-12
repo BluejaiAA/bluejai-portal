@@ -1,0 +1,7 @@
+title('How-to', 'Complete an action', 'Close off what\'s been done'); W(2800); pg.evaluate('window.__untitle()'); W(700)
+cap(1, 'Open <u>Action tracker</u> in the menu', 300); click('#snav a.ni:has-text("Action tracker")', after=1000)
+cap(2, 'Each action shows who\'s responsible and when it\'s due', 2200)
+cap(3, 'When it\'s done, tap <u>Mark done</u>', 300); click('#tl-body [data-adone]', after=900)
+cap(4, 'Say what was done. You can add a photo as proof', 200); typ('#dn-n', 'New stepladder bought and old one taken out of use')
+cap(5, 'Tap <u>Save</u>', 300); click('#g-ok', after=2000)
+cap(0, 'Your compliance score goes up straight away', 2400)

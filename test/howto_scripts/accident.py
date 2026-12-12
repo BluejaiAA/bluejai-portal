@@ -1,0 +1,8 @@
+title('How-to', 'Report an accident or near miss', 'Do it as soon as everyone is safe'); W(2800); pg.evaluate('window.__untitle()'); W(700)
+cap(1, 'On the home page, tap <u>Report an accident</u>', 300); click('#q-acc', after=900)
+cap(2, 'Choose what happened', 300); pg.locator('#ac-t').select_option('First aid'); move('#ac-t'); W(900)
+cap(3, 'Check the date and say where', 200); typ('#ac-w', 'Customer site, Neath')
+cap(4, 'Choose the injury', 300); move('#ac-i'); pg.locator('#ac-i').select_option(index=1); W(1100)
+cap(5, 'Describe what happened in your own words', 200); typ('#ac-x', 'Cut finger on a sharp edge of metal trunking. Cleaned and plastered on site.')
+cap(6, 'Tap <u>Send</u>. Amie is told straight away', 300); click('#g-ok', after=2200)
+cap(0, 'Serious injuries are flagged for RIDDOR reporting', 2600)

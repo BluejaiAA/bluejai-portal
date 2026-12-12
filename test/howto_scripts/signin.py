@@ -1,0 +1,7 @@
+title('How-to', 'Sign in to your portal', 'portal.bluejai.co.uk'); W(2800); pg.evaluate('window.__untitle()'); W(700)
+cap(1, 'Go to portal.bluejai.co.uk and type your email', 200); typ('#email', 'mark@markswithsparks.example')
+cap(2, 'Type your password', 200); typ('#pw', 'correct-horse-battery')
+cap(3, 'Tap <u>Continue</u>', 300); click('#b-pass', after=1500)
+cap(4, 'Open your authenticator app and type the 6-digit code', 200); typ('#code', '493 027'.replace(' ', ''))
+cap(5, 'Tap <u>Verify and sign in</u>', 300); click('#f-code button[type=submit]', after=3000)
+cap(0, 'You\'re in. Forgotten your password? Tap the link on the sign-in page', 2800)

@@ -228,3 +228,21 @@
 /* calendar */
 .cal-opts{display:grid;gap:8px;margin:0 0 14px}.cal-opts .btn{justify-content:flex-start}
 .cal-copy{display:flex;gap:8px}.cal-copy input{flex:1;min-width:0;font-size:13px}
+/* how-to videos */
+.hv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.hv-card{display:flex;flex-direction:column;gap:6px;text-align:left;background:#fff;border:1px solid #e3e8f2;border-radius:16px;padding:10px 10px 14px;cursor:pointer;font:inherit;color:inherit;transition:box-shadow .15s,transform .15s}
+.hv-card:hover,.hv-card:focus-visible{box-shadow:0 8px 24px rgba(18,40,79,.12);transform:translateY(-2px)}
+.hv-card b{font-size:16px;margin:4px 4px 0}.hv-card small{color:#5b6680;margin:0 4px;line-height:1.4}
+.hv-th{position:relative;display:block;border-radius:10px;overflow:hidden;aspect-ratio:16/9;background:#12284f}
+.hv-th img{width:100%;height:100%;object-fit:cover;display:block}
+.hv-pl{position:absolute;left:8px;bottom:6px;color:#fff;display:flex}
+.hv-pl svg{filter:drop-shadow(0 2px 6px rgba(0,0,0,.4))}
+.hv-len{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.7);color:#fff;font-size:12px;font-weight:600;padding:2px 7px;border-radius:6px}
+.hv-h{margin:28px 0 12px}
+.hv-modal{position:fixed;inset:0;z-index:300;background:rgba(10,20,40,.75);display:grid;place-items:center;padding:16px}
+.hv-box{background:#fff;border-radius:18px;padding:14px;width:min(1000px,100%);max-height:100%;overflow:auto}
+.hv-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}.hv-top b{font-size:18px}
+.hv-box video{width:100%;border-radius:10px;background:#000;display:block}.hv-box p{margin:10px 4px 2px}
+.lg-help{display:inline-flex;align-items:center;gap:8px;margin-top:14px;font-weight:600;color:#2F6FD0;text-decoration:none}
+.lg-help:hover{text-decoration:underline}
+.hv-modal[hidden],.hv-modal.hide{display:none}

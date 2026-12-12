@@ -1,0 +1,6 @@
+title('How-to', 'Add dates to your calendar', 'Outlook, Google or iPhone'); W(2800); pg.evaluate('window.__untitle()'); W(700)
+cap(1, 'Open <u>This week</u> in the menu', 300); click('#snav a.ni:has-text("This week")', after=1000)
+cap(2, 'Everything overdue or due in the next 7 days, in one list', 2400)
+cap(3, 'Tap <u>Add to my calendar</u>', 300); click('#cal-add', after=1000)
+cap(4, 'Choose your calendar: Outlook, Google, or iPhone and Mac', 300); move('#cal-dlg a, .cal-opts a', 0); W(2600)
+cap(0, 'Visits and due dates then appear in your own calendar and stay up to date', 3000)

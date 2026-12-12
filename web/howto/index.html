@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How-to videos | Bluejai Client Portal</title>
+<link rel="icon" href="../icons/favicon-32.png" sizes="32x32">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../live.css?v=13">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,sans-serif;color:#131a33;background:#f5f7fb}
+  header{background:radial-gradient(circle at 85% 0,#2F6FD0 0,transparent 55%),linear-gradient(135deg,#12284f,#1C3D7A);color:#fff;padding:28px 20px 34px}
+  .wrap{max-width:1100px;margin:0 auto}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:12px;font:700 18px Montserrat,sans-serif;color:#fff;text-decoration:none}
+  .brand img{width:40px;height:40px;border-radius:10px}
+  .back{color:#fff;font-weight:600;text-decoration:none;border:1px solid rgba(255,255,255,.4);padding:9px 16px;border-radius:999px}
+  h1{font:800 clamp(28px,5vw,44px)/1.1 Montserrat,sans-serif;margin:28px 0 8px}
+  header p{color:#d7e3f7;font-size:17px;margin:0;max-width:640px}
+  main{padding:28px 20px 60px}
+  h2{font:700 20px Montserrat,sans-serif;margin:30px 0 14px}
+  h2:first-child{margin-top:0}
+  footer{text-align:center;color:#5b6680;font-size:14px;padding:0 20px 40px}
+  footer a{color:#2F6FD0}
+  .btn{font:600 15px Inter,sans-serif;border:1px solid #d5dcea;background:#fff;border-radius:999px;padding:9px 18px;cursor:pointer}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><a class="brand" href="../"><img src="../icons/icon-192.png" alt="">Bluejai Client Portal</a><a class="back" href="../">Sign in</a></div>
+  <h1>How-to videos</h1>
+  <p>Short videos showing how to use your health and safety portal. Most are under half a minute, with captions, so you can watch with the sound off.</p>
+</div></header>
+<main class="wrap">
+  <h2>Everyone</h2><div id="g-all"></div>
+  <h2>Supervisors, managers and directors</h2><div id="g-l2"></div>
+  <div id="g-tr-wrap" hidden><h2>Training videos</h2><div id="g-tr"></div></div>
+</main>
+<footer>Need a hand? Email <a href="mailto:amie@bluejai.co.uk">amie@bluejai.co.uk</a>. The videos use a made-up company, Marks with Sparks.</footer>
+<script src="list.js?v=13"></script>
+<script>
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const PLAY = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/></svg>';
+const cards = l => `<div class="hv-grid">${l.map(v => `<button class="hv-card" data-hv="${v.id}"><span class="hv-th"><img src="${v.id}.jpg" alt="" loading="lazy"><span class="hv-pl">${PLAY}</span><span class="hv-len">${v.len || ''}</span></span><b>${esc(v.t)}</b><small>${esc(v.d)}</small></button>`).join('')}</div>`;
+document.getElementById('g-all').innerHTML = cards(HOWTO.filter(v => v.who === 'all'));
+document.getElementById('g-l2').innerHTML = cards(HOWTO.filter(v => v.who !== 'all'));
+if (TRAINING.length) { document.getElementById('g-tr').innerHTML = cards(TRAINING); document.getElementById('g-tr-wrap').hidden = false; }
+const m = document.createElement('div'); m.className = 'hv-modal'; m.hidden = true; document.body.append(m);
+const close = () => { m.querySelector('video')?.pause(); m.hidden = true; m.innerHTML = ''; };
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-hv]');
+  if (b) { const v = [...HOWTO, ...TRAINING].find(x => x.id === b.dataset.hv);
+    m.innerHTML = `<div class="hv-box" role="dialog" aria-modal="true" aria-label="${esc(v.t)}"><div class="hv-top"><b>${esc(v.t)}</b><button class="btn" id="hv-x">Close</button></div><video src="${v.id}.mp4" poster="${v.id}.jpg" controls autoplay playsinline ${v.sound ? '' : 'muted'}></video><p>${esc(v.d)}</p></div>`;
+    m.hidden = false; document.getElementById('hv-x').onclick = close; }
+  else if (e.target === m) close();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !m.hidden) close(); });
+</script>
+</body>
+</html>

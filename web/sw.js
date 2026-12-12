@@ -3,7 +3,7 @@
 // last copy if there is no signal. Never stores anything from the database.
 // It must never hand the browser an empty answer: that is what broke the portal on
 // some iPhones ("Returned response is null").
-const CACHE = 'bluejai-portal-v14';
+const CACHE = 'bluejai-portal-v15';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 
@@ -17,6 +17,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   const u = new URL(req.url);
   if (req.method !== 'GET' || u.origin !== self.location.origin) return;
+  if (/\.(mp4|webm)$/i.test(u.pathname)) return; // videos stream straight from the network, never cached
   const isPage = req.mode === 'navigate';
   e.respondWith((async () => {
     try {

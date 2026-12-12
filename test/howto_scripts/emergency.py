@@ -1,0 +1,6 @@
+title('How-to', 'Find emergency information', 'Who to call, how to shut things off'); W(2800); pg.evaluate('window.__untitle()'); W(700)
+cap(1, 'Tap <u>Emergency information</u> in the menu', 300); click('#snav a.ni:has-text("Emergency information")', after=1000)
+cap(2, 'Choose your site at the top', 300); click('button:has-text("Cardiff depot")', after=600); click('button:has-text("Swansea head office")', after=1000)
+cap(3, 'The address to give 999 and the muster point', 2600)
+cap(4, 'Tap a number to call the key contacts', 300); move('a[href^="tel:"]'); W(2000)
+cap(5, 'Scroll down for where to turn off water, electric and gas', 300); pg.mouse.wheel(0, 420); W(2400)
