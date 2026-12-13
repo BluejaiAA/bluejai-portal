@@ -195,7 +195,23 @@ function openDoc(id) {
   on('#d-ack', async () => { try { must(await sb.from('acknowledgements').insert({ document_id: d.id, user_id: S.me.id })); log(`${meName()} read ${d.title}`); toast('Marked as read'); await reload(); openDoc(d.id); } catch (e) { fail(e); } });
   on('#d-req', () => request(d.title, d.id));
   on('#d-file', async () => { const to = $('#fileto').value; try { must(await sb.from('documents').update({ folder_id: to, upload_status: 'filed', ref: d.ref || nextRef(to, d.site_id), version: d.version || '1.0' }).eq('id', d.id)); log(`${meName()} filed ${d.title} in ${folder(to).name}`); toast('Filed. The client can now find it in that folder'); close(); await reload(); } catch (e) { fail(e); } });
-  on('#d-del', () => dialog(d.hidden ? 'Restore this document?' : 'Remove this document?', `<p>${d.hidden ? `${esc(d.title)} will be visible to the client again.` : `${esc(d.title)} will be hidden from the client. It stays in your archive so you can restore it.`}</p>`, d.hidden ? 'Restore' : 'Remove', async () => { must(await sb.from('documents').update({ hidden: !d.hidden }).eq('id', d.id)); log(`${meName()} ${d.hidden ? 'restored' : 'removed'} ${d.title}`); toast(d.hidden ? 'Restored' : 'Removed'); await reload(); }));
+  on('#d-del', () => { if (d.hidden) return dialog('Restore this document?', `<p>${esc(d.title)} will be visible to the client again.</p>`, 'Restore', async () => { must(await sb.from('documents').update({ hidden: false }).eq('id', d.id)); log(`${meName()} restored ${d.title}`); toast('Restored'); await reload(); });
+    dialog('Remove this document?', `<p><b>${esc(d.title)}</b></p>
+      <label class="rm-opt"><input type="radio" name="rm" value="archive" checked><span><b>Archive it</b><small>Hidden from the client, but kept in your archive with its history. You can restore it at any time. Best for anything you might need to show an inspector or insurer later.</small></span></label>
+      <label class="rm-opt"><input type="radio" name="rm" value="delete"><span><b>Delete it permanently</b><small>The file, every old version and its read and sign records are deleted. This can't be undone.</small></span></label>
+      <label class="chk hide" id="rm-sure"><input type="checkbox" id="rm-ok"> I understand this can't be undone</label>`, 'Remove', async () => {
+      const del = $$('[name=rm]').find(r => r.checked)?.value === 'delete';
+      if (!del) { must(await sb.from('documents').update({ hidden: true }).eq('id', d.id)); log(`${meName()} archived ${d.title}`); toast('Archived. Only you can see it now'); return reload(); }
+      if (!$('#rm-ok').checked) throw new Error('Tick the box to confirm the permanent delete');
+      const { data: vrows } = await sb.from('document_versions').select('storage_path').eq('document_id', d.id);
+      const vs = (vrows || []).map(v => v.storage_path);
+      const files = [...new Set([d.storage_path, ...vs].filter(Boolean))];
+      if (files.length) { const r = await sb.storage.from('documents').remove(files); if (r.error) throw r.error; }
+      must(await sb.from('documents').delete().eq('id', d.id)); log(`${meName()} deleted ${d.title}`); toast('Deleted permanently'); close(); await reload();
+    }, { noCancel: false });
+    $('#g-ok').textContent = 'Archive';
+    $$('[name=rm]').forEach(r => r.onchange = () => { const del = $$('[name=rm]').find(x => x.checked).value === 'delete'; $('#rm-sure').classList.toggle('hide', !del); $('#g-ok').textContent = del ? 'Delete permanently' : 'Archive'; $('#g-ok').classList.toggle('danger', del); });
+  });
   on('#d-edit', () => editDocDialog(d));
   on('#d-new', () => { close(); S.newVersionOf = d.id; location.hash = 'home'; setTimeout(() => $('#file').click(), 200); toast(`Choose the new file for ${d.title}`); });
   if (adm && !up) sb.from('document_versions').select('*').eq('document_id', d.id).order('created_at', { ascending: false }).then(({ data }) => {

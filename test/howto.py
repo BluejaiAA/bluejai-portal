@@ -58,6 +58,8 @@ def handle(route, req):
     mc = re.match(r'/storage/v1/object/(?:authenticated/)?courses/(\w+)/(.+)$', pth)
     if mc and m == 'GET':
         n = mc.group(2); return route.fulfill(status=200, headers={**HDR, 'content-type': CT[n.rsplit('.', 1)[1]]}, body=cfile(mc.group(1), n))
+    if pth.startswith('/storage/v1/object/') and m == 'DELETE':
+        return route.fulfill(status=200, headers=HDR, body='[]')
     if pth == '/rest/v1/rpc/course_progress':
         return route.fulfill(status=204, headers=HDR, body='')
     if pth == '/rest/v1/rpc/course_complete':

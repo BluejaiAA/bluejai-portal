@@ -89,6 +89,37 @@ const msSub = d => d.sub_group || 'Policy';
     $('#list').innerHTML = vis.length ? groups.filter(([k]) => vis.some(d => msSub(d) === k)).map(([k, n]) => { const g = vis.filter(d => msSub(d) === k).sort(byRef); return `<div class="grp">${esc(n)}<span>${g.length}</span></div>` + g.map(d => rowHTML(d)).join(''); }).join('')
       : `<div class="empty">${isAdv() ? 'Nothing here yet. Use “Publish a document”, choose H&S management system, then pick Statement of intent, Arrangements or Procedures.' : `${esc(SET.adviser_name || 'Amie')} is preparing these.`}</div>`;
   }; }
+// ---------- Building file: sections for asbestos, legionella, electrical and so on ----------
+const BLD_SUBS = [['Asbestos', 'Asbestos', 'Management survey, register, refurbishment and demolition surveys'], ['Legionella', 'Legionella and water', 'Risk assessment, temperature logs, water treatment'],
+  ['Electrical', 'Electrical', 'EICR (fixed wiring) and PAT records'], ['Gas', 'Gas safety', 'Gas safety certificates and servicing'],
+  ['Fire systems', 'Fire systems', 'Fire alarm, emergency lighting and extinguisher servicing'], ['Lifting', 'Lifts and lifting equipment', 'LOLER thorough examinations'],
+  ['Other', 'Other building safety', 'Plans, building insurance and anything else']];
+const bldSub = d => BLD_SUBS.some(([k]) => k === d.sub_group) ? d.sub_group : 'Other';
+const bldDocs = () => mine().filter(d => d.folder_id === 'bld');
+{ const _renderList3 = renderList;
+  renderList = function () {
+    if (!(S.view === 'folder' && S.cat === 'bld')) return _renderList3();
+    renderCU();
+    const all = bldDocs(), sub = S.bldsub || 'all', vis = sub === 'all' ? all : all.filter(d => bldSub(d) === sub);
+    const byRef = (a, b) => (a.ref || a.title).localeCompare(b.ref || b.title, 'en', { numeric: true });
+    const name = folder('bld')?.name || 'Building file';
+    $('#crumbs').innerHTML = `<a href="#home">Home</a><span aria-hidden="true">›</span><span>${esc(name)}</span>`;
+    $('#list-title').textContent = name;
+    $('#list-desc').textContent = 'Health and safety records for the building: asbestos, legionella, electrical, gas, fire systems and lifts. Choose one to narrow it down.';
+    const used = BLD_SUBS.filter(([k]) => all.some(d => bldSub(d) === k));
+    $('#chips').innerHTML = [['all', 'All', all.length], ...(isAdv() ? BLD_SUBS : used).map(([k, n]) => [k, n, all.filter(d => bldSub(d) === k).length])].map(([k, l, n]) => `<button class="chip" data-bldsub="${k}" aria-pressed="${sub === k}">${esc(l)} · ${n}</button>`).join('');
+    const groups = sub === 'all' ? BLD_SUBS : BLD_SUBS.filter(x => x[0] === sub);
+    $('#list').innerHTML = vis.length ? groups.filter(([k]) => vis.some(d => bldSub(d) === k)).map(([k, n]) => { const g = vis.filter(d => bldSub(d) === k).sort(byRef); return `<div class="grp">${esc(n)}<span>${g.length}</span></div>` + g.map(d => rowHTML(d)).join(''); }).join('')
+      : `<div class="empty">${isAdv() ? (sub === 'all' ? 'Nothing here yet. Use “Publish a document”, choose Building file, then pick the section.' : `Nothing in ${esc(BLD_SUBS.find(x => x[0] === sub)[1])} yet. ${esc(BLD_SUBS.find(x => x[0] === sub)[2])}.`) : `${esc(SET.adviser_name || 'Amie')} is adding these.`}</div>`;
+  }; }
+document.addEventListener('click', e => { const b = e.target.closest('[data-bldsub]'); if (!b) return; e.stopPropagation(); S.bldsub = b.dataset.bldsub; renderList(); }, true);
+{ const _rh3 = renderHome; renderHome = function () { _rh3(); const card = client() && $('#shelf .fcard[data-cat="bld"]'); if (!card || card.querySelector('.fsubs')) return;
+    const ds = bldDocs(); if (!ds.length) return; const s = document.createElement('span'); s.className = 'fsubs';
+    s.textContent = BLD_SUBS.filter(([k]) => ds.some(d => bldSub(d) === k)).map(([k, n]) => `${n.replace(' and lifting equipment', '').replace(' building safety', '')} ${ds.filter(d => bldSub(d) === k).length}`).join(' · ');
+    card.querySelector('b')?.after(s); }; }
+// sections offered when publishing or editing a document
+const SECTION_SETS = { pol: [['Policy', 'Statement of intent (policy)'], ['Arrangements', 'Safety arrangements'], ['Procedures', 'Safety procedures']], bld: BLD_SUBS.map(([k, n]) => [k, n]) };
+const sectionOpts = (f, cur) => (SECTION_SETS[f] || []).map(([k, n]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${esc(n)}</option>`).join('');
 document.addEventListener('click', e => { const b = e.target.closest('[data-mssub]'); if (!b) return; e.stopPropagation(); S.mssub = b.dataset.mssub; renderList(); }, true);
 // show the three sections on the home-page folder card too
 { const _rh2 = renderHome; renderHome = function () { _rh2(); const card = client() && $('#shelf .fcard[data-cat="pol"]'); if (!card || card.querySelector('.fsubs')) return;

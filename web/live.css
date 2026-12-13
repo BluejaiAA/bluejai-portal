@@ -295,3 +295,7 @@
 .ts-o input{width:auto;flex:none;margin:3px 0 0;height:auto;padding:0;box-shadow:none}.ts-o span{flex:1;text-align:left}
 .cr-tick input{width:auto;flex:none;height:auto;padding:0}
 .cr-b small{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.rm-opt{display:flex !important;flex-direction:row;font-weight:400;gap:12px;align-items:flex-start;border:1px solid #dbe4f3;border-radius:12px;padding:12px 14px;margin:8px 0;cursor:pointer}
+.rm-opt input{width:auto;flex:none;margin-top:3px;height:auto;padding:0}.rm-opt span{display:flex;flex-direction:column;gap:3px}.rm-opt small{color:#5b6680;line-height:1.4}
+.rm-opt:has(input:checked){border-color:#2F6FD0;background:#eef4fd}.rm-opt:has(input[value=delete]:checked){border-color:#d93636;background:#fdeeee}
+.btn.danger{background:#d93636;border-color:#d93636;color:#fff}
