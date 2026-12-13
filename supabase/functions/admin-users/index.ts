@@ -1,4 +1,5 @@
-// Amie's user management: invite, change access, reset authenticator app, remove
+// User management: invite, change access, reset authenticator app, remove.
+// Amie can manage every client's users; a Level 3 director can manage their own company's users only.
 import { admin, caller, callerProblem, cors, json, settings, layout, sendEmail, esc } from "../_shared/util.ts";
 
 // Email with a 6-digit code and a plain link to the portal (no one-time link for scanners to use up)
@@ -30,11 +31,23 @@ Deno.serve(async (req) => {
   }
   const me = await caller(req);
   if (!me) return json({ error: "Your sign-in could not be checked (" + callerProblem + "). Please sign out and sign in again." }, 401);
-  if (me.role !== "adviser") return json({ error: "Only Amie can manage users" }, 403);
+  const isAdv = me.role === "adviser";
+  const isDirector = me.role === "client" && me.access === "admin" && !!me.client_id;
+  if (!isAdv && !isDirector) return json({ error: "Only directors (Level 3) and Amie can manage users" }, 403);
   if (me.aal !== "aal2") return json({ error: "Please sign out and sign in again with your authenticator code, then try again." }, 403);
   const sb = admin();
   const s = await settings();
   const b = await req.json().catch(() => ({}));
+  // a director only ever works within their own company, and never on Amie's account
+  if (isDirector) b.client_id = me.client_id;
+  const mayTouch = async (uid: string) => {
+    if (!uid) return false;
+    const { data: t } = await sb.from("profiles").select("role, client_id").eq("id", uid).maybeSingle();
+    if (!t || t.role !== "client") return false;
+    return isAdv || t.client_id === me.client_id;
+  };
+  if (["resend", "update", "reset_mfa", "remove"].includes(b.action) && !(await mayTouch(b.user_id))) return json({ error: "You can't change this person" }, 403);
+  if (isDirector && b.action === "remove" && b.user_id === me.id) return json({ error: "You can't remove yourself. Ask another director or Amie." }, 400);
 
   try {
     if (b.action === "invite") {
@@ -60,9 +73,9 @@ Deno.serve(async (req) => {
       if (pe) return json({ error: pe.message }, 400);
       const emailed = await sendEmail([email], `Your ${client?.name ?? ""} health and safety portal`,
         codeEmail(s, b.full_name || "", email, data.properties!.email_otp,
-          `${esc(s.name)} at Bluejai Safety Solutions has given you access to the <b>${esc(client?.name ?? "")}</b> health and safety file. Open the portal, type the code below, then choose your password. You'll then set up an authenticator app (such as Microsoft or Google Authenticator) on your phone, which gives you a code each time you sign in.`,
+          `${esc(isAdv ? s.name + " at Bluejai Safety Solutions" : (me.full_name || "Your manager") + " at " + (client?.name ?? ""))} has given you access to the <b>${esc(client?.name ?? "")}</b> health and safety file. Open the portal, type the code below, then choose your password. You'll then set up an authenticator app (such as Microsoft or Google Authenticator) on your phone, which gives you a code each time you sign in.`,
           "You're invited to your health and safety portal"), { replyTo: s.email });
-      await sb.from("activity").insert({ client_id: b.client_id, actor: me.id, actor_name: me.full_name, text: `${me.full_name || "Amie"} invited ${b.full_name || email}` });
+      await sb.from("activity").insert({ client_id: b.client_id, actor: me.id, actor_name: me.full_name, text: `${me.full_name || (isAdv ? "Amie" : "A director")} invited ${b.full_name || email}` });
       return json({ ok: true, user_id: uid, emailed });
     }
 
@@ -80,6 +93,7 @@ Deno.serve(async (req) => {
       const patch: Record<string, unknown> = {};
       for (const k of ["full_name", "job_title", "access", "site_ids", "access_expires"]) if (k in b) patch[k] = b[k] === "" ? null : b[k];
       if (patch.site_ids && !(patch.site_ids as unknown[]).length) patch.site_ids = null;
+      if ("access" in patch && !["admin", "download", "level1", "view"].includes(String(patch.access))) return json({ error: "Choose an access level" }, 400);
       const { error } = await sb.from("profiles").update(patch).eq("id", b.user_id).eq("role", "client");
       if (error) return json({ error: error.message }, 400);
       return json({ ok: true });
@@ -101,7 +115,9 @@ Deno.serve(async (req) => {
 
     if (b.action === "list_factors") {
       const out: Record<string, boolean> = {};
-      for (const id of (b.user_ids ?? []) as string[]) {
+      let ids = (b.user_ids ?? []) as string[];
+      if (isDirector) { const { data: mine } = await sb.from("profiles").select("id").eq("client_id", me.client_id).in("id", ids); ids = (mine ?? []).map((x: { id: string }) => x.id); }
+      for (const id of ids) {
         const { data } = await sb.auth.admin.mfa.listFactors({ userId: id });
         out[id] = (data?.factors ?? []).some((f: { status: string }) => f.status === "verified");
       }

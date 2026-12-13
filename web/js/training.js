@@ -60,7 +60,7 @@ async function renderCourses() {
   let h = '';
   if (isAdv()) h += await allocBox(codes);
   h += cs.length ? `<div class="cr-grid">${cs.map((c, i) => { const r = myResult(c.code), st = crStatus(r, c);
-      const btn = isAdv() ? 'Preview' : r?.passed ? 'Take it again' : r ? 'Continue' : 'Start';
+      const btn = isAdv() ? 'Preview' : r?.passed ? 'Take it again' : r && (r.modules_done > 0 || r.score != null) ? 'Continue' : 'Start';
       return `<div class="cr-card"><div class="cr-th"${thumbs[i] ? ` style="background-image:url('${thumbs[i]}')"` : ''}><span class="cr-code">${esc(c.code)}</span></div>
         <div class="cr-b"><b>${esc(c.title)}</b><small>${esc(c.summary || '')}</small>
         <div class="cr-meta">${esc(String(c.duration_minutes || 25))} minutes · ${(c.modules || []).length} modules · test pass mark ${c.test?.pass_mark}/${c.test?.questions?.length}</div>

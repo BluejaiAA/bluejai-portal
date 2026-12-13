@@ -148,6 +148,25 @@ Deno.serve(async (req) => {
         }
         return json({ ok: true, sent: n });
       }
+      case "starter": {   // things allocated to a person: documents to read and sign, courses to complete
+        const uid = String(body.user_id ?? "");
+        const { data: who } = await sb.from("profiles").select("email, full_name, client_id").eq("id", uid).single();
+        if (!who || !(isAdviser || (me.client_id === who.client_id && me.access === "admin"))) return json({ error: "Not allowed" }, 403);
+        const cn = await clientName(who.client_id);
+        const sids = (body.signoff_ids ?? []) as string[];
+        const { data: sp } = sids.length ? await sb.from("signoff_people").select("token, signoffs(documents(title))").in("signoff_id", sids).eq("user_id", uid) : { data: [] };
+        const codes = (body.courses ?? []) as string[];
+        const due = body.due ? ukDate(String(body.due)) : "";
+        const docList = (sp ?? []).map((p: any) => `<li style="margin:0 0 8px"><b>${esc(p.signoffs?.documents?.title ?? "Document")}</b><br><a href="${s.url}/#sign-${p.token}">Read and sign</a></li>`).join("");
+        const courseList = codes.map((c) => `<li style="margin:0 0 6px">${esc(String((body.course_titles ?? {})[c] ?? c))}</li>`).join("");
+        if (!docList && !courseList) return json({ ok: true, sent: 0 });
+        const ok = await sendEmail([who.email], `What to do next in the ${cn} health and safety portal`,
+          layout("Your health and safety to-do list", `<p>Hello ${esc(who.full_name ?? "")},</p><p>${esc(me.full_name || s.name)} has asked you to do the following${due ? `, by <b>${esc(due)}</b>` : ""}.</p>
+            ${docList ? `<p style="margin:18px 0 6px"><b>Read and sign</b></p><ul style="padding-left:18px">${docList}</ul>` : ""}
+            ${courseList ? `<p style="margin:18px 0 6px"><b>Online training</b> (in the portal under Training courses)</p><ul style="padding-left:18px">${courseList}</ul>` : ""}
+            <p>Everything is also on your home page when you sign in.</p>`, { text: "Open the portal", url: s.url }), { replyTo: s.email });
+        return json({ ok: true, sent: ok ? 1 : 0 });
+      }
       case "contractor_link": {   // ask a contractor for their paperwork
         const { data: c } = await sb.from("contractors").select("*").eq("id", id).single();
         if (!c || !allowed(c.client_id) || !c.email) return json({ error: "No email for this contractor" }, 400);

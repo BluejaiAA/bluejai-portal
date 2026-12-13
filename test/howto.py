@@ -26,6 +26,10 @@ DATA['course_results'] = [
 ]
 DATA['courses'] += [{'id': 'cw1', 'client_id': None, 'name': 'Isocyanates and COSHH awareness', 'sort': 10}, {'id': 'cw2', 'client_id': None, 'name': 'Harmful dust awareness', 'sort': 11}]
 DATA['training'] += [{'id': 'tw1', 'client_id': C, 'staff_id': 'st4', 'course_id': 'cw1', 'completed_on': _D(-6), 'expires_on': _D(359)}, {'id': 'tw2', 'client_id': C, 'staff_id': 'st4', 'course_id': 'cw2', 'completed_on': _D(-3), 'expires_on': _D(362)}]
+if VID.startswith('test_dir'):
+    DATA['course_assignments'] = [{'id': 'ca1', 'client_id': C, 'user_id': ME, 'course_code': 'ISO', 'due_on': _D(12), 'assigned_by': 'x', 'created_at': _D(-1)},
+                                  {'id': 'ca2', 'client_id': C, 'user_id': '00000000-0000-0000-0000-0000000000c3', 'course_code': 'HAV', 'due_on': _D(-2), 'assigned_by': 'x', 'created_at': _D(-9)}]
+    DATA['signoff_people'].append({'id': 'sp9', 'signoff_id': 'so1', 'staff_id': None, 'user_id': ME, 'name': g['WHO'][0], 'signed_at': None, 'token': 'tok123', 'signoffs': {'document_id': 'dddddddd-0000-0000-0000-000000000010', 'documents': {'title': 'Safe isolation and live working'}}})
 if VID.startswith('adv') or VID.startswith('still_adv'):
     me = [p_ for p_ in DATA['profiles'] if p_['id'] == ME][0]
     me.update({'role': 'adviser', 'full_name': 'Amie Angell', 'email': 'amie@bluejai.co.uk', 'job_title': 'Adviser'})
@@ -44,6 +48,7 @@ def cfile(code, name):
     return open(f'/home/claude/ww/{code}_v1.0/{name}', 'rb').read()
 CT = {'mp4': 'video/mp4', 'jpg': 'image/jpeg', 'json': 'application/json'}
 CERT = [1040]
+REQLOG = []
 def handle(route, req):
     url, m = req.url, req.method
     path = re.sub(r'^https://mock\.supabase\.co', '', url)
@@ -60,6 +65,13 @@ def handle(route, req):
         n = mc.group(2); return route.fulfill(status=200, headers={**HDR, 'content-type': CT[n.rsplit('.', 1)[1]]}, body=cfile(mc.group(1), n))
     if pth.startswith('/storage/v1/object/') and m == 'DELETE':
         return route.fulfill(status=200, headers=HDR, body='[]')
+    if m in ('POST', 'PATCH') and (pth.startswith('/rest/v1/') or pth.startswith('/functions/v1/')): REQLOG.append((m, pth, (req.post_data or '')[:300]))
+    if pth == '/functions/v1/admin-users':
+        b = json.loads(req.post_data or '{}')
+        if b.get('action') == 'invite': return route.fulfill(status=200, headers=HDR, body=json.dumps({'ok': True, 'user_id': '00000000-0000-0000-0000-0000000000e9', 'emailed': True}))
+        if b.get('action') == 'list_factors': return route.fulfill(status=200, headers=HDR, body=json.dumps({'ok': True, 'factors': {p_['id']: True for p_ in DATA['profiles']}}))
+        return route.fulfill(status=200, headers=HDR, body=json.dumps({'ok': True}))
+    if pth == '/functions/v1/notify': return route.fulfill(status=200, headers=HDR, body=json.dumps({'ok': True, 'sent': 1}))
     if pth == '/rest/v1/rpc/course_progress':
         return route.fulfill(status=204, headers=HDR, body='')
     if pth == '/rest/v1/rpc/course_complete':
@@ -146,4 +158,5 @@ with sync_playwright() as p:
     ctx.close(); b.close()
 if path: os.replace(path, f'{OUT}/{VID}.webm'); import shutil; shutil.rmtree(f'{OUT}/tmp_{VID}', ignore_errors=True)
 json.dump({'start': start, 'end': end}, open(f'{OUT}/{VID}.json', 'w'))
+[print('REQ', *r) for r in REQLOG if VID.startswith('test_dir')]
 print(VID, 'ok', round(end - start, 1), 's', 'ERRORS', errs)

@@ -301,3 +301,12 @@
 .btn.danger{background:#d93636;border-color:#d93636;color:#fff}
 .fold-acts{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;margin-right:8px}.fold-acts .btn{display:inline-flex;align-items:center;gap:6px}
 .fcard-new{border:2px dashed rgba(255,255,255,.55) !important;background:rgba(255,255,255,.06) !important;color:#fff !important}.fcard-new b{color:#fff !important}.fcard-new .fsubs{color:#c9d8f2 !important}.fcard-new:hover{background:rgba(255,255,255,.14) !important}
+/* allocation and to-do list */
+.al-box{border-top:1px solid #e3e8f2;margin-top:16px;padding-top:12px}.al-box h4{margin:0 0 2px;font:700 16px Montserrat,sans-serif}.al-box .muted{font-size:13px;margin:0 0 8px}
+.al-list{max-height:220px;overflow:auto;border:1px solid #dbe4f3;border-radius:12px;padding:6px 10px;margin-bottom:8px}.al-list.short{max-height:150px}
+.al-grp{font:700 12px Montserrat,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#5b6680;margin:10px 0 2px}.al-grp:first-child{margin-top:2px}
+.al-list .chk{font-weight:400}.al-list .chk input{width:auto;height:auto}
+.td-card{margin:14px 0;border-left:4px solid #2F6FD0}.td-card h3{margin:0}.td-card .muted{margin:2px 0 8px;font-size:14px}
+.td-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #eef2f8}.td-row>div{flex:1;display:flex;flex-direction:column;gap:2px}.td-row>div span{color:#3a4767;font-size:14px}
+.td-ic{width:34px;height:34px;border-radius:10px;background:#eef4fd;color:#2F6FD0;display:grid;place-items:center;flex:none}
+@media(max-width:600px){.td-row{flex-wrap:wrap}.td-row .btn{width:100%}}

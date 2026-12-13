@@ -12,7 +12,7 @@ function folderLinks() {
     return `<a class="ni" href="#f-${f.id}" ${S.view === 'folder' && S.cat === f.id ? 'aria-current="page"' : ''}><span class="dot ${st}"></span>${esc(f.name)}<span class="c">${n}</span></a>`; }).join('');
 }
 function toolLinks() { return Object.entries(TOOLS).map(([k, t]) => `<a class="ni" href="#${k}" ${S.view === 'tool' && S.tool === k ? 'aria-current="page"' : ''}>${ic(TOOL_ICONS[k])}${t.n}</a>`).join(''); }
-function adminLinks() { return isAdv() ? `<h6>Adviser</h6><a class="ni" href="#clients" ${S.view === 'clients' ? 'aria-current="page"' : ''}>${ic('bld')}Clients and sites</a><a class="ni" href="#people" ${S.view === 'people' ? 'aria-current="page"' : ''}>${ic('users')}Users and access</a><a class="ni" href="#settings" ${S.view === 'settings' ? 'aria-current="page"' : ''}>${ic('cog')}Settings</a>` : ''; }
+function adminLinks() { if (!isAdv() && canManage()) return `<h6>Your team</h6><a class="ni" href="#people" ${S.view === 'people' ? 'aria-current="page"' : ''}>${ic('users')}Users and access</a>`; return isAdv() ? `<h6>Adviser</h6><a class="ni" href="#clients" ${S.view === 'clients' ? 'aria-current="page"' : ''}>${ic('bld')}Clients and sites</a><a class="ni" href="#people" ${S.view === 'people' ? 'aria-current="page"' : ''}>${ic('users')}Users and access</a><a class="ni" href="#settings" ${S.view === 'settings' ? 'aria-current="page"' : ''}>${ic('cog')}Settings</a>` : ''; }
 
 function renderNav() {
   const nn = needs().length, rq = rqN(), nv = nextVisit();

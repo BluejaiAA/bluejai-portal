@@ -28,7 +28,7 @@ function route() {
   if (h.startsWith('doc-')) { const id = h.slice(4); history.replaceState(null, '', '#home'); S.view = 'home'; render(); setTimeout(() => openDoc(id), 50); return; }
   if (h.startsWith('f-') && FOLDERS.some(f => f.id === h.slice(2))) { S.view = 'folder'; S.cat = h.slice(2); }
   else if (TOOLS[h]) { S.view = 'tool'; S.tool = h; }
-  else if (['clients', 'people', 'settings'].includes(h) && isAdv()) S.view = h;
+  else if ((['clients', 'people', 'settings'].includes(h) && isAdv()) || (h === 'people' && canManage())) S.view = h;
   else if (['all', 'attention', 'search', 'visits', 'requests'].includes(h)) { S.view = h; if (h === 'search' && !S.q) S.view = 'all'; }
   else S.view = 'home';
   S.st = 'all'; close(); render(); window.scrollTo(0, 0);
