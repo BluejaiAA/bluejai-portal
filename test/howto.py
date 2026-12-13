@@ -4,7 +4,7 @@ import sys, os, json, time, re, glob
 VID = sys.argv[1]
 LEVEL_OF = {'signin': 'admin', 'documents': 'level1', 'hazard': 'level1', 'accident': 'download', 'check7': 'download', 'inspection': 'download',
             'toolbox': 'download', 'actions': 'download', 'emergency': 'level1', 'calendar': 'download', 'sites': 'admin'}
-LEVEL = LEVEL_OF.get(VID, 'admin' if VID.startswith('adv') or VID.endswith('_l3') else 'download' if VID.endswith('_l2') else 'level1')
+LEVEL = LEVEL_OF.get(VID, 'admin' if VID.startswith('adv') or VID.startswith('still_adv') or VID.endswith('_l3') else 'download' if VID.endswith('_l2') else 'level1')
 src = open('/home/claude/bluejai-portal/test/demo.py').read().split('\nimport json\nfrom playwright')[0]
 sys.argv = ['demo.py', LEVEL]
 g = {'__name__': 'howto'}
@@ -24,7 +24,9 @@ DATA['course_results'] = [
   _res('00000000-0000-0000-0000-0000000000f1', 'Ffion Fuse', 'ffion@markswithsparks.example', 'DST', 'Dust Up: Sanding, Filler and Brake Dust in the Workshop', 5, 18, True, -3),
   _res('00000000-0000-0000-0000-0000000000f2', 'Owen Ohm', 'owen@markswithsparks.example', 'VEH', 'Mind the Motor: Vehicle Movements in Garages and Body Shops', 5, 14, False, -1),
 ]
-if VID.startswith('adv'):
+DATA['courses'] += [{'id': 'cw1', 'client_id': None, 'name': 'Isocyanates and COSHH awareness', 'sort': 10}, {'id': 'cw2', 'client_id': None, 'name': 'Harmful dust awareness', 'sort': 11}]
+DATA['training'] += [{'id': 'tw1', 'client_id': C, 'staff_id': 'st4', 'course_id': 'cw1', 'completed_on': _D(-6), 'expires_on': _D(359)}, {'id': 'tw2', 'client_id': C, 'staff_id': 'st4', 'course_id': 'cw2', 'completed_on': _D(-3), 'expires_on': _D(362)}]
+if VID.startswith('adv') or VID.startswith('still_adv'):
     me = [p_ for p_ in DATA['profiles'] if p_['id'] == ME][0]
     me.update({'role': 'adviser', 'full_name': 'Amie Angell', 'email': 'amie@bluejai.co.uk', 'job_title': 'Adviser'})
 import datetime as _dt
@@ -110,7 +112,8 @@ for f in glob.glob(f'{OUT}/{VID}*'): os.remove(f)
 errs = []
 with sync_playwright() as p:
     b = p.chromium.launch(args=['--lang=en-GB'])
-    ctx = b.new_context(viewport={'width': 1280, 'height': 720}, locale='en-GB', record_video_dir=f'{OUT}/tmp_{VID}', record_video_size={'width': 1280, 'height': 720})
+    STILL = VID.startswith('still')
+    ctx = b.new_context(viewport={'width': 1280, 'height': 720}, locale='en-GB', device_scale_factor=1.5) if STILL else b.new_context(viewport={'width': 1280, 'height': 720}, locale='en-GB', record_video_dir=f'{OUT}/tmp_{VID}', record_video_size={'width': 1280, 'height': 720})
     ctx.route('https://mock.supabase.co/**', handle)
     ctx.route(f'http://127.0.0.1:{PORT}/config.js*', lambda r, q: r.fulfill(status=200, content_type='application/javascript', body='window.PORTAL_CONFIG={supabaseUrl:"https://mock.supabase.co",supabaseAnonKey:"anon"};'))
     ctx.route('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/**', lambda r, q: r.fulfill(status=200, content_type='application/javascript', body=open('/tmp/pdfjs/package/build/' + q.url.split('/')[-1], 'rb').read()))
@@ -137,8 +140,8 @@ with sync_playwright() as p:
     exec(open(f'/home/claude/bluejai-portal/test/howto_scripts/{VID}.py').read(), {**S, **locals()})
     W(1200)
     end = time.time() - t0
-    path = pg.video.path()
+    path = None if STILL else pg.video.path()
     ctx.close(); b.close()
-os.replace(path, f'{OUT}/{VID}.webm'); import shutil; shutil.rmtree(f'{OUT}/tmp_{VID}', ignore_errors=True)
+if path: os.replace(path, f'{OUT}/{VID}.webm'); import shutil; shutil.rmtree(f'{OUT}/tmp_{VID}', ignore_errors=True)
 json.dump({'start': start, 'end': end}, open(f'{OUT}/{VID}.json', 'w'))
 print(VID, 'ok', round(end - start, 1), 's', 'ERRORS', errs)

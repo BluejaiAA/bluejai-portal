@@ -9,6 +9,7 @@ window.HOWTO = [
   { id: 'accident', t: 'Report an accident or near miss', d: 'What happened, where, and any injury.', len: '0:25', who: 'all' },
   { id: 'check7', t: 'Answer the 7-day accident check', d: 'A week after an injury: was anyone off work for more than 7 days?', len: '0:17', who: 'all' },
   { id: 'emergency', t: 'Find emergency information', d: 'The 999 address, muster point, key contacts and where to turn things off.', len: '0:19', who: 'all' },
+  { id: 'course', t: 'Take a training course', d: 'Videos, quick games and a test, then your certificate of awareness training.', len: '0:43', who: 'all' },
   { id: 'inspection', t: 'Record an inspection', d: 'Van checks, fire alarm tests and more, with a quick yes or no checklist.', len: '0:24', who: 'l2' },
   { id: 'toolbox', t: 'Run a toolbox talk', d: 'Tick who attended, collect signatures on the phone, print the sheet.', len: '0:23', who: 'l2' },
   { id: 'actions', t: 'Complete an action', d: 'Mark an action done, with a note or a photo as proof.', len: '0:22', who: 'l2' },
