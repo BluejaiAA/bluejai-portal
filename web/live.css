@@ -310,3 +310,11 @@
 .td-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #eef2f8}.td-row>div{flex:1;display:flex;flex-direction:column;gap:2px}.td-row>div span{color:#3a4767;font-size:14px}
 .td-ic{width:34px;height:34px;border-radius:10px;background:#eef4fd;color:#2F6FD0;display:grid;place-items:center;flex:none}
 @media(max-width:600px){.td-row{flex-wrap:wrap}.td-row .btn{width:100%}}
+
+/* password show / hide */
+.pw-wrap{position:relative}
+.pw-wrap input{padding-right:78px !important;width:100%;box-sizing:border-box}
+.pw-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:#2b6fd6;font-weight:600;font-size:15px;line-height:1;font-family:inherit;padding:10px 10px;cursor:pointer;width:auto;margin:0}
+.pw-match{min-height:1.2em;margin:6px 0 0;font-size:14px;color:#9aa7bd}
+.pw-match.pm-ok{color:#17824f;font-weight:600}.pw-match.pm-no{color:#b42318;font-weight:600}
+@media (prefers-color-scheme:dark){.pw-match.pm-ok{color:#5fd39a}.pw-match.pm-no{color:#f0a3a3}.pw-eye{color:#8dbbff}}

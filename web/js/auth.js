@@ -156,3 +156,25 @@ async function showSignPage(token) {
     $('#sp-sign').onclick = async () => { busy($('#sp-sign'), true, 'Saving…'); const x = await (await fetch(fn, { method: 'POST', headers: hdr, body: JSON.stringify({ t: token }) })).json(); if (x.ok) done(); else busy($('#sp-sign'), false); };
   } catch (e) { $('#sp-title').textContent = 'Something went wrong'; $('#sp-sub').textContent = 'Please try the link again.'; }
 }
+
+// ---------- Show / hide on every password box, and a live "they match" check ----------
+(function () {
+  function addEye(inp) {
+    if (inp.dataset.eye) return; inp.dataset.eye = '1';
+    inp.setAttribute('autocapitalize', 'off'); inp.setAttribute('autocorrect', 'off'); inp.spellcheck = false;
+    const w = document.createElement('div'); w.className = 'pw-wrap'; inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'pw-eye'; b.textContent = 'Show'; b.setAttribute('aria-label', 'Show password');
+    b.onclick = () => { const show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; b.textContent = show ? 'Hide' : 'Show'; b.setAttribute('aria-label', (show ? 'Hide' : 'Show') + ' password'); inp.focus(); };
+    w.appendChild(b);
+  }
+  document.querySelectorAll('input[type="password"]').forEach(addEye);
+  const a = document.getElementById('npw'), c = document.getElementById('npw2'), m = document.getElementById('npw-match');
+  if (a && c && m) {
+    const chk = () => {
+      if (!c.value) { m.textContent = ''; m.className = 'pw-match'; return; }
+      if (a.value === c.value) { m.textContent = a.value.length < 10 ? 'They match, but please use at least 10 characters' : '✓ Passwords match'; m.className = 'pw-match ' + (a.value.length < 10 ? 'pm-no' : 'pm-ok'); }
+      else { m.textContent = a.value.startsWith(c.value) ? 'Keep typing…' : '✗ Not the same yet. Tap Show to check'; m.className = 'pw-match ' + (a.value.startsWith(c.value) ? '' : 'pm-no'); }
+    };
+    a.addEventListener('input', chk); c.addEventListener('input', chk);
+  }
+})();
