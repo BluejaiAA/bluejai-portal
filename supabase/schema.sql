@@ -72,7 +72,7 @@ create table if not exists public.documents (
   client_id uuid not null references public.clients(id) on delete cascade,
   site_id uuid references public.sites(id) on delete set null,   -- null = all sites
   folder_id text not null references public.folders(id),
-  sub_group text check (sub_group in ('Policy','Arrangements','Procedures')),
+  sub_group text,
   title text not null,
   ref text,
   version text default '1.0',

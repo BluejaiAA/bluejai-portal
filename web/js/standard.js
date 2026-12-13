@@ -1,9 +1,9 @@
 // ===== Standard H&S management system =====
-// Amie's generic statement of intent, safety arrangements and procedures, kept in the template library
-// (category "Standard: Policy" / "Standard: Arrangements" / "Standard: Procedures").
+// Amie's generic statement of intent, safety arrangements, procedures, H&S forms and risk assessment templates, kept in the
+// template library (category "Standard: Policy", "Standard: Arrangements", "Standard: Procedures", "Standard: Forms", "Standard: Templates").
 // She saves a set from any client's H&S management system folder, copies it into any or all clients,
 // and every new client gets it automatically.
-const STD_SECTIONS = [['Policy', 'Statement of intent'], ['Arrangements', 'Arrangements'], ['Procedures', 'Procedures']];
+const STD_SECTIONS = [['Policy', 'Statement of intent'], ['Arrangements', 'Arrangements'], ['Procedures', 'Procedures'], ['Forms', 'H&S forms'], ['Templates', 'RA templates']];
 const STD_PRE = 'Standard: ';
 const isStd = x => (x.category || '').startsWith(STD_PRE);
 const stdSection = x => (x.category || '').slice(STD_PRE.length);

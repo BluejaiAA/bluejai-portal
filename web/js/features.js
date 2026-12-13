@@ -53,7 +53,7 @@ renderTool = function () {
     const on = S.view === 'tool' && S.tool === 'week', t = $('.tabbar [data-tab="week"]'); if (t) on ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current'); }; }
 
 // ---------- home page: quick actions, management system, this week ----------
-const MS_COLS = [['Policy', 'Statement of intent', 'The signed policy and who is responsible for what'], ['Arrangements', 'Safety arrangements', 'How each health and safety topic is managed'], ['Procedures', 'Safety procedures', 'Step-by-step safe ways of working']];
+const MS_COLS = [['Policy', 'Statement of intent', 'The signed policy and who is responsible for what'], ['Arrangements', 'Safety arrangements', 'How each health and safety topic is managed'], ['Procedures', 'Safety procedures', 'Step-by-step safe ways of working'], ['Forms', 'H&S forms', 'Forms and checklists to fill in and keep'], ['Templates', 'Risk assessment templates', 'Blank templates for new risk assessments']];
 function renderMS() {
   const box = $('#ms-card'); if (!box) return;
   const docs = mine().filter(d => d.folder_id === 'pol' && !d.hidden), dl = canDownload();

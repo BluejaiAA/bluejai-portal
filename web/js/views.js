@@ -108,8 +108,8 @@ function renderList() {
   if (!chips.some(c => c[0] === S.st)) S.st = 'all';
   $('#chips').innerHTML = chips.length > 2 ? chips.map(([k, l]) => `<button class="chip" data-st="${k}" aria-pressed="${S.st === k}">${l} · ${k === 'all' ? vis.length : sc(k)}</button>`).join('') : '';
   const v2 = vis.filter(d => S.st === 'all' || status(d)[0] === S.st);
-  const groups = ['Policy', 'Arrangements', 'Procedures'], sub = S.view === 'folder' && v2.some(d => d.sub_group);
-  $('#list').innerHTML = v2.length ? (sub ? [...groups, null].filter(g => v2.some(d => (d.sub_group || null) === g)).map(g => { const gg = v2.filter(d => (d.sub_group || null) === g); return `<div class="grp">${g === 'Policy' ? 'Policy and organisation' : g || 'Other'}<span>${gg.length}</span></div>` + gg.map(d => rowHTML(d)).join(''); }).join('')
+  const groups = ['Policy', 'Arrangements', 'Procedures', 'Forms', 'Templates'], sub = S.view === 'folder' && v2.some(d => d.sub_group);
+  $('#list').innerHTML = v2.length ? (sub ? [...groups, null].filter(g => v2.some(d => (d.sub_group || null) === g)).map(g => { const gg = v2.filter(d => (d.sub_group || null) === g); return `<div class="grp">${g === 'Policy' ? 'Policy and organisation' : g === 'Forms' ? 'H&S forms' : g === 'Templates' ? 'Risk assessment templates' : g || 'Other'}<span>${gg.length}</span></div>` + gg.map(d => rowHTML(d)).join(''); }).join('')
     : S.view !== 'folder' ? FOLDERS.filter(f => v2.some(d => d.folder_id === f.id)).map(f => { const g = v2.filter(d => d.folder_id === f.id); return `<div class="grp">${esc(f.name)}<span>${g.length}</span></div>` + g.map(d => rowHTML(d, S.view === 'search' ? S.q : '')).join(''); }).join('')
     : v2.map(d => rowHTML(d)).join('')) : `<div class="empty">${S.view === 'search' ? `Nothing found for “${esc(S.q)}”. Try a simpler word, such as fire, lift or water.` : S.view === 'folder' && isAdv() ? 'No documents here yet. Use “Add a document” above.' : 'No documents here yet.'}</div>`;
 }
@@ -183,8 +183,8 @@ function noPreview(d, ft, box, pc, msg) {
 // Word and Excel previews are drawn in the browser from the file itself: nothing is sent anywhere else.
 let docxLib = null, xlsxLib = null;
 const loadJs = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
-function loadDocx() { return docxLib || (docxLib = loadZip().then(() => loadJs('vendor/docx-preview.min.js?v=27')).then(() => window.docx).catch(e => { docxLib = null; throw e; })); }
-function loadXlsx() { return xlsxLib || (xlsxLib = loadJs('vendor/xlsx.full.min.js?v=27').then(() => window.XLSX).catch(e => { xlsxLib = null; throw e; })); }
+function loadDocx() { return docxLib || (docxLib = loadZip().then(() => loadJs('vendor/docx-preview.min.js?v=28')).then(() => window.docx).catch(e => { docxLib = null; throw e; })); }
+function loadXlsx() { return xlsxLib || (xlsxLib = loadJs('vendor/xlsx.full.min.js?v=28').then(() => window.XLSX).catch(e => { xlsxLib = null; throw e; })); }
 function safeLinks(el) { el.querySelectorAll('a[href]').forEach(a => { if (!/^(https?:|mailto:|#)/i.test(a.getAttribute('href') || '')) a.removeAttribute('href'); else if (!a.getAttribute('href').startsWith('#')) { a.target = '_blank'; a.rel = 'noopener'; } }); }
 async function renderDocx(buf, box, pc) {
   const lib = await loadDocx();

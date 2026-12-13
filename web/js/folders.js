@@ -72,7 +72,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rasu
   }; }
 
 // ---------- H&S management system: Statement of intent, Arrangements, Procedures as sub-folders ----------
-const MS_SUBS = [['Policy', 'Statement of intent'], ['Arrangements', 'Safety arrangements'], ['Procedures', 'Safety procedures']];
+const MS_SUBS = [['Policy', 'Statement of intent'], ['Arrangements', 'Safety arrangements'], ['Procedures', 'Safety procedures'], ['Forms', 'H&S forms'], ['Templates', 'Risk assessment templates']];
 const msDocs = () => mine().filter(d => d.folder_id === 'pol');
 const msSub = d => d.sub_group || 'Policy';
 { const _renderList2 = renderList;
@@ -83,11 +83,11 @@ const msSub = d => d.sub_group || 'Policy';
     const byRef = (a, b) => (a.ref || a.title).localeCompare(b.ref || b.title, 'en', { numeric: true });
     $('#crumbs').innerHTML = `<a href="#home">Home</a><span aria-hidden="true">›</span><span>H&amp;S management system</span>`;
     $('#list-title').textContent = 'H&S management system';
-    $('#list-desc').textContent = 'Your statement of intent, safety arrangements and safety procedures. Choose one to narrow it down.';
+    $('#list-desc').textContent = 'Your statement of intent, safety arrangements, safety procedures, H&S forms and risk assessment templates. Choose one to narrow it down.';
     $('#chips').innerHTML = [['all', 'All', all.length], ...MS_SUBS.map(([k, n]) => [k, n, all.filter(d => msSub(d) === k).length])].map(([k, l, n]) => `<button class="chip" data-mssub="${k}" aria-pressed="${sub === k}">${esc(l)} · ${n}</button>`).join('');
     const groups = sub === 'all' ? MS_SUBS : MS_SUBS.filter(x => x[0] === sub);
     $('#list').innerHTML = vis.length ? groups.filter(([k]) => vis.some(d => msSub(d) === k)).map(([k, n]) => { const g = vis.filter(d => msSub(d) === k).sort(byRef); return `<div class="grp">${esc(n)}<span>${g.length}</span></div>` + g.map(d => rowHTML(d)).join(''); }).join('')
-      : `<div class="empty">${isAdv() ? 'Nothing here yet. Use “Add a document” above, then pick Statement of intent, Arrangements or Procedures.' : `${esc(SET.adviser_name || 'Amie')} is preparing these.`}</div>`;
+      : `<div class="empty">${isAdv() ? 'Nothing here yet. Use “Add a document” above, then pick the section: statement of intent, arrangements, procedures, H&S forms or risk assessment templates.' : `${esc(SET.adviser_name || 'Amie')} is preparing these.`}</div>`;
   }; }
 // ---------- Building file: sections for asbestos, legionella, electrical and so on ----------
 const BLD_SUBS = [['Asbestos', 'Asbestos', 'Management survey, register, refurbishment and demolition surveys'], ['Legionella', 'Legionella and water', 'Risk assessment, temperature logs, water treatment'],
@@ -118,7 +118,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-blds
     s.textContent = BLD_SUBS.filter(([k]) => ds.some(d => bldSub(d) === k)).map(([k, n]) => `${n.replace(' and lifting equipment', '').replace(' building safety', '')} ${ds.filter(d => bldSub(d) === k).length}`).join(' · ');
     card.querySelector('b')?.after(s); }; }
 // sections offered when publishing or editing a document
-const SECTION_SETS = { pol: [['Policy', 'Statement of intent (policy)'], ['Arrangements', 'Safety arrangements'], ['Procedures', 'Safety procedures']], bld: BLD_SUBS.map(([k, n]) => [k, n]) };
+const SECTION_SETS = { pol: [['Policy', 'Statement of intent (policy)'], ['Arrangements', 'Safety arrangements'], ['Procedures', 'Safety procedures'], ['Forms', 'H&S forms'], ['Templates', 'Risk assessment templates']], bld: BLD_SUBS.map(([k, n]) => [k, n]) };
 const sectionOpts = (f, cur) => (SECTION_SETS[f] || []).map(([k, n]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${esc(n)}</option>`).join('');
 document.addEventListener('click', e => { const b = e.target.closest('[data-mssub]'); if (!b) return; e.stopPropagation(); S.mssub = b.dataset.mssub; renderList(); }, true);
 // show the three sections on the home-page folder card too
