@@ -194,15 +194,29 @@ let installEvt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; showInstall(); });
 const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+const isAndroid = () => /android/i.test(navigator.userAgent);
+const isIOSChrome = () => isIOS() && /crios|fxios|edgios/i.test(navigator.userAgent);
+function installSteps() {
+  if (isIOS()) return isIOSChrome()
+    ? `<ol class="steps"><li>Tap the <b>Share</b> button (the square with an arrow) at the top right, next to the address bar.</li><li>Tap <b>Add to Home Screen</b>. If you can't see it, tap <b>More</b> first.</li><li>Tap <b>Add</b>. The Bluejai icon appears on your home screen and opens like an app.</li></ol><p class="muted">Tip: it works best from Safari, so you can open portal.bluejai.co.uk in Safari and do the same there.</p>`
+    : `<ol class="steps"><li>Tap the <b>Share</b> button at the bottom of Safari (the square with an arrow pointing up).</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. The Bluejai icon appears on your home screen and opens like an app.</li></ol>`;
+  if (isAndroid()) return `<ol class="steps"><li>Tap the <b>⋮</b> menu at the top right of Chrome.</li><li>Tap <b>Add to Home screen</b> or <b>Install app</b>.</li><li>Tap <b>Install</b> (or <b>Add</b>). The Bluejai icon appears with your other apps.</li></ol><p class="muted">On a Samsung phone in Samsung Internet, tap the <b>☰</b> menu, then <b>Add page to</b>, then <b>Home screen</b>.</p>`;
+  return `<ol class="steps"><li>In <b>Chrome</b> or <b>Edge</b>, look for the install icon at the right-hand end of the address bar (a small screen with a down arrow).</li><li>Click it, then click <b>Install</b>.</li><li>The portal opens in its own window, and you can pin it to your taskbar or dock.</li></ol><p class="muted">No icon? Open the browser's <b>⋮</b> or <b>…</b> menu and choose <b>Cast, save and share</b>, then <b>Install page as app</b> (Chrome), or <b>Apps</b>, then <b>Install this site as an app</b> (Edge). In Safari on a Mac, choose <b>File</b>, then <b>Add to Dock</b>.</p>`;
+}
+function installHelp() {
+  dialog('Get the app', `<p>Add the portal to your ${isIOS() || isAndroid() ? 'phone' : 'computer'} so it opens in one tap, like an app. There's nothing to download from an app store.</p>${installSteps()}`,
+    installEvt ? 'Install now' : 'Got it',
+    async () => { if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice; installEvt = null; if (r.outcome === 'accepted') { $('#install')?.classList.add('hide'); toast('Installed. Look for the Bluejai icon'); } } },
+    { noCancel: !installEvt });
+}
 function showInstall() {
   if (isStandalone() || store.get('portal-install-hide') === '1') return;
   const b = $('#install'); if (!b) return;
-  if (!installEvt && !isIOS()) return;
   b.classList.remove('hide');
-  b.innerHTML = `${ic('phone2', 20)}<span><b>Get the app</b><small>${installEvt ? 'Add the portal to your phone or computer' : 'Tap Share, then "Add to Home Screen"'}</small></span><button class="x2" id="inst-x" aria-label="Hide">×</button>`;
-  b.onclick = async e => { if (e.target.closest('#inst-x')) { store.set('portal-install-hide', '1'); b.classList.add('hide'); return; }
-    if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice; if (r.outcome === 'accepted') b.classList.add('hide'); installEvt = null; }
-    else dialog('Add the portal to your home screen', `<ol class="steps"><li>Tap the <b>Share</b> button at the bottom of Safari (the square with an arrow).</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. The Bluejai icon appears on your home screen and opens like an app.</li></ol>`, 'Got it', () => {}, { noCancel: true }); };
+  b.innerHTML = `${ic('phone2', 20)}<span><b>Get the app</b><small>Add the portal to your ${isIOS() || isAndroid() ? 'phone' : 'phone or computer'}. Tap to see how</small></span><button class="x2" id="inst-x" aria-label="Hide">×</button>`;
+  b.setAttribute('role', 'button'); b.tabIndex = 0;
+  b.onclick = e => { if (e.target.closest('#inst-x')) { store.set('portal-install-hide', '1'); b.classList.add('hide'); return; } installHelp(); };
+  b.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('#inst-x')) { e.preventDefault(); installHelp(); } };
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 document.addEventListener('DOMContentLoaded', showInstall); setTimeout(showInstall, 1500);
