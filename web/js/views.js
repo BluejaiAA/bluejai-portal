@@ -111,7 +111,7 @@ function renderList() {
   const groups = ['Policy', 'Arrangements', 'Procedures'], sub = S.view === 'folder' && v2.some(d => d.sub_group);
   $('#list').innerHTML = v2.length ? (sub ? [...groups, null].filter(g => v2.some(d => (d.sub_group || null) === g)).map(g => { const gg = v2.filter(d => (d.sub_group || null) === g); return `<div class="grp">${g === 'Policy' ? 'Policy and organisation' : g || 'Other'}<span>${gg.length}</span></div>` + gg.map(d => rowHTML(d)).join(''); }).join('')
     : S.view !== 'folder' ? FOLDERS.filter(f => v2.some(d => d.folder_id === f.id)).map(f => { const g = v2.filter(d => d.folder_id === f.id); return `<div class="grp">${esc(f.name)}<span>${g.length}</span></div>` + g.map(d => rowHTML(d, S.view === 'search' ? S.q : '')).join(''); }).join('')
-    : v2.map(d => rowHTML(d)).join('')) : `<div class="empty">${S.view === 'search' ? `Nothing found for “${esc(S.q)}”. Try a simpler word, such as fire, lift or water.` : S.view === 'folder' && isAdv() ? 'No documents here yet. Use “Publish a document” on the home page.' : 'No documents here yet.'}</div>`;
+    : v2.map(d => rowHTML(d)).join('')) : `<div class="empty">${S.view === 'search' ? `Nothing found for “${esc(S.q)}”. Try a simpler word, such as fire, lift or water.` : S.view === 'folder' && isAdv() ? 'No documents here yet. Use “Add a document” above.' : 'No documents here yet.'}</div>`;
 }
 
 // ---------- client uploads folder ----------

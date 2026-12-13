@@ -57,7 +57,7 @@ function mergeShelf() {
     $('#chips').innerHTML = [['all', 'All', all.length], ...RA_SUBS_FN().map(([id, n]) => [id, n, all.filter(d => d.folder_id === id).length])].map(([k, l, n]) => `<button class="chip" data-rasub="${k}" aria-pressed="${sub === k}">${esc(l)} · ${n}</button>`).join('');
     const groups = (sub === 'all' ? RA_SUBS_FN() : RA_SUBS_FN().filter(x => x[0] === sub));
     $('#list').innerHTML = vis.length ? groups.filter(([id]) => vis.some(d => d.folder_id === id)).map(([id, n]) => { const g = vis.filter(d => d.folder_id === id); return `<div class="grp">${esc(n)}<span>${g.length}</span></div>` + g.map(d => rowHTML(d)).join(''); }).join('')
-      : `<div class="empty">${isAdv() ? 'No risk assessments here yet. Use “Publish a document” on the home page and choose the type of risk assessment.' : 'No risk assessments here yet.'}</div>`;
+      : `<div class="empty">${isAdv() ? 'No risk assessments here yet. Use “Add a document” above, then choose the type of risk assessment.' : 'No risk assessments here yet.'}</div>`;
   }; }
 document.addEventListener('click', e => { const b = e.target.closest('[data-rasub]'); if (!b) return; e.stopPropagation(); S.rasub = b.dataset.rasub; renderList(); }, true);
 
@@ -87,7 +87,7 @@ const msSub = d => d.sub_group || 'Policy';
     $('#chips').innerHTML = [['all', 'All', all.length], ...MS_SUBS.map(([k, n]) => [k, n, all.filter(d => msSub(d) === k).length])].map(([k, l, n]) => `<button class="chip" data-mssub="${k}" aria-pressed="${sub === k}">${esc(l)} · ${n}</button>`).join('');
     const groups = sub === 'all' ? MS_SUBS : MS_SUBS.filter(x => x[0] === sub);
     $('#list').innerHTML = vis.length ? groups.filter(([k]) => vis.some(d => msSub(d) === k)).map(([k, n]) => { const g = vis.filter(d => msSub(d) === k).sort(byRef); return `<div class="grp">${esc(n)}<span>${g.length}</span></div>` + g.map(d => rowHTML(d)).join(''); }).join('')
-      : `<div class="empty">${isAdv() ? 'Nothing here yet. Use “Publish a document”, choose H&S management system, then pick Statement of intent, Arrangements or Procedures.' : `${esc(SET.adviser_name || 'Amie')} is preparing these.`}</div>`;
+      : `<div class="empty">${isAdv() ? 'Nothing here yet. Use “Add a document” above, then pick Statement of intent, Arrangements or Procedures.' : `${esc(SET.adviser_name || 'Amie')} is preparing these.`}</div>`;
   }; }
 // ---------- Building file: sections for asbestos, legionella, electrical and so on ----------
 const BLD_SUBS = [['Asbestos', 'Asbestos', 'Management survey, register, refurbishment and demolition surveys'], ['Legionella', 'Legionella and water', 'Risk assessment, temperature logs, water treatment'],
@@ -110,7 +110,7 @@ const bldDocs = () => mine().filter(d => d.folder_id === 'bld');
     $('#chips').innerHTML = [['all', 'All', all.length], ...(isAdv() ? BLD_SUBS : used).map(([k, n]) => [k, n, all.filter(d => bldSub(d) === k).length])].map(([k, l, n]) => `<button class="chip" data-bldsub="${k}" aria-pressed="${sub === k}">${esc(l)} · ${n}</button>`).join('');
     const groups = sub === 'all' ? BLD_SUBS : BLD_SUBS.filter(x => x[0] === sub);
     $('#list').innerHTML = vis.length ? groups.filter(([k]) => vis.some(d => bldSub(d) === k)).map(([k, n]) => { const g = vis.filter(d => bldSub(d) === k).sort(byRef); return `<div class="grp">${esc(n)}<span>${g.length}</span></div>` + g.map(d => rowHTML(d)).join(''); }).join('')
-      : `<div class="empty">${isAdv() ? (sub === 'all' ? 'Nothing here yet. Use “Publish a document”, choose Building file, then pick the section.' : `Nothing in ${esc(BLD_SUBS.find(x => x[0] === sub)[1])} yet. ${esc(BLD_SUBS.find(x => x[0] === sub)[2])}.`) : `${esc(SET.adviser_name || 'Amie')} is adding these.`}</div>`;
+      : `<div class="empty">${isAdv() ? (sub === 'all' ? 'Nothing here yet. Use “Add a document” above, then pick the section.' : `Nothing in ${esc(BLD_SUBS.find(x => x[0] === sub)[1])} yet. ${esc(BLD_SUBS.find(x => x[0] === sub)[2])}.`) : `${esc(SET.adviser_name || 'Amie')} is adding these.`}</div>`;
   }; }
 document.addEventListener('click', e => { const b = e.target.closest('[data-bldsub]'); if (!b) return; e.stopPropagation(); S.bldsub = b.dataset.bldsub; renderList(); }, true);
 { const _rh3 = renderHome; renderHome = function () { _rh3(); const card = client() && $('#shelf .fcard[data-cat="bld"]'); if (!card || card.querySelector('.fsubs')) return;

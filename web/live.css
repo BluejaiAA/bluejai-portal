@@ -299,3 +299,5 @@
 .rm-opt input{width:auto;flex:none;margin-top:3px;height:auto;padding:0}.rm-opt span{display:flex;flex-direction:column;gap:3px}.rm-opt small{color:#5b6680;line-height:1.4}
 .rm-opt:has(input:checked){border-color:#2F6FD0;background:#eef4fd}.rm-opt:has(input[value=delete]:checked){border-color:#d93636;background:#fdeeee}
 .btn.danger{background:#d93636;border-color:#d93636;color:#fff}
+.fold-acts{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;margin-right:8px}.fold-acts .btn{display:inline-flex;align-items:center;gap:6px}
+.fcard-new{border:2px dashed #c9d5ea !important;background:transparent !important;color:#2F6FD0}.fcard-new .fsubs{color:#5b6680}
