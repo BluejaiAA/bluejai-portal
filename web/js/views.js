@@ -166,7 +166,47 @@ async function renderFile(d, box, pc) {
     catch (e) { box.innerHTML = '<p class="pv-note">This PDF could not be shown here. Download it to read it.</p>'; }
     return;
   }
-  box.innerHTML = `<div class="page" style="display:grid;align-content:center;justify-items:center;text-align:center;gap:10px"><div class="ft ${esc(ft)}" style="width:90px;height:110px;font-size:18px">${esc(ft.toUpperCase() || 'FILE')}</div><h4 style="margin:10px 0 0">${esc(d.title)}</h4><p style="color:#56607a">Word and Excel files can't be shown on screen. Download it to open it.</p></div>`; pc.textContent = '';
+  if (ft === 'docx' || ft === 'xlsx' || ft === 'xls' || ft === 'csv') {
+    box.innerHTML = '<p class="pv-note">Opening document…</p>';
+    try {
+      const r = await fetch(url); if (!r.ok) throw new Error('fetch ' + r.status);
+      const buf = await r.arrayBuffer();
+      if (ft === 'docx') await renderDocx(buf, box, pc); else await renderSheet(buf, box, pc);
+      return;
+    } catch (e) { console.warn('Preview failed', e); return noPreview(d, ft, box, pc, `This file couldn't be shown on screen. Download it to open it.`); }
+  }
+  noPreview(d, ft, box, pc, ft === 'doc' ? `Older Word files (.doc) can't be shown on screen. Download it to open it, or save it as .docx and upload a new version.` : `This type of file can't be shown on screen. Download it to open it.`);
+}
+function noPreview(d, ft, box, pc, msg) {
+  box.innerHTML = `<div class="page" style="display:grid;align-content:center;justify-items:center;text-align:center;gap:10px"><div class="ft ${esc(ft)}" style="width:90px;height:110px;font-size:18px">${esc(ft.toUpperCase() || 'FILE')}</div><h4 style="margin:10px 0 0">${esc(d.title)}</h4><p style="color:#56607a">${esc(msg)}</p></div>`; pc.textContent = '';
+}
+// Word and Excel previews are drawn in the browser from the file itself: nothing is sent anywhere else.
+let docxLib = null, xlsxLib = null;
+const loadJs = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+function loadDocx() { return docxLib || (docxLib = loadZip().then(() => loadJs('vendor/docx-preview.min.js?v=27')).then(() => window.docx).catch(e => { docxLib = null; throw e; })); }
+function loadXlsx() { return xlsxLib || (xlsxLib = loadJs('vendor/xlsx.full.min.js?v=27').then(() => window.XLSX).catch(e => { xlsxLib = null; throw e; })); }
+function safeLinks(el) { el.querySelectorAll('a[href]').forEach(a => { if (!/^(https?:|mailto:|#)/i.test(a.getAttribute('href') || '')) a.removeAttribute('href'); else if (!a.getAttribute('href').startsWith('#')) { a.target = '_blank'; a.rel = 'noopener'; } }); }
+async function renderDocx(buf, box, pc) {
+  const lib = await loadDocx();
+  const holder = document.createElement('div'); holder.className = 'docx-pv';
+  await lib.renderAsync(buf, holder, null, { className: 'docx', inWrapper: true, breakPages: true, ignoreLastRenderedPageBreak: true, experimental: true, useBase64URL: true, renderHeaders: true, renderFooters: true });
+  safeLinks(holder);
+  box.innerHTML = ''; box.appendChild(holder);
+  pc.textContent = ''; // page breaks on screen are approximate, so no page count
+  // fit the pages to the panel, and follow the zoom buttons
+  const fit = () => { const w = holder.querySelector('section.docx')?.offsetWidth || 0; if (!w) return; holder.style.zoom = ''; const room = Math.min(box.clientWidth - 24, parseFloat(getComputedStyle(box).getPropertyValue('--pw')) || 760); holder.style.zoom = Math.min(1.6, Math.max(0.3, room / w)); };
+  box._fit = fit; fit();
+}
+async function renderSheet(buf, box, pc) {
+  const X = await loadXlsx(), wb = X.read(buf, { type: 'array' });
+  box.innerHTML = '';
+  wb.SheetNames.forEach(name => {
+    const pg = document.createElement('div'); pg.className = 'page raw xl-pv';
+    pg.innerHTML = `<h5>${esc(name)}</h5>` + X.utils.sheet_to_html(wb.Sheets[name], { header: '', footer: '' });
+    pg.querySelectorAll('table').forEach(t => t.removeAttribute('id'));
+    safeLinks(pg); box.appendChild(pg);
+  });
+  const n = wb.SheetNames.length; pc.textContent = `${n} ${n === 1 ? 'sheet' : 'sheets'}`;
 }
 
 function openDoc(id) {
@@ -184,12 +224,12 @@ function openDoc(id) {
   ${up ? '' : `<h3>Read and acknowledged by</h3><div class="ack">${acks.length ? acks.map(w => `<span class="tag">${esc(w)}</span>`).join('') : '<span class="sample">No one yet</span>'}</div>`}
   <div id="d-vers"></div></section>`;
   const A = $('#d-acts');
-  A.innerHTML = `<button class="btn pri" id="d-dl">Download</button>` + (adm ? (up && d.upload_status === 'new' ? `<div style="flex-basis:100%"></div><label for="fileto" class="sample" style="flex-basis:100%">File it in</label><select id="fileto" style="flex:1;min-width:180px">${FOLDERS.filter(f => f.id !== 'up').map(f => `<option value="${f.id}">${esc(f.name)}</option>`).join('')}</select><button class="btn" id="d-file">File it</button>` : '') + (!up ? '<button class="btn" id="d-new">Upload new version</button><button class="btn" id="d-edit">Edit details</button>' : '') + `<button class="btn" id="d-del">${d.hidden ? 'Restore' : 'Remove'}</button>` : (!up ? `${S.me && !DB.acks.some(a => a.document_id === d.id && a.user_id === S.me.id) ? '<button class="btn" id="d-ack">Mark as read</button>' : ''}<button class="btn" id="d-req">Request a change</button>` : ''));
+  A.innerHTML = `<button class="btn pri" id="d-dl">Download</button>` + (adm ? (up && d.upload_status === 'new' ? `<div style="flex-basis:100%"></div><label for="fileto" class="sample" style="flex-basis:100%">File it in</label><select id="fileto" style="flex:1;min-width:180px">${FOLDERS.filter(f => f.id !== 'up').map(f => `<option value="${f.id}">${esc(f.name)}</option>`).join('')}</select><button class="btn" id="d-file">File it</button>` : '') + (!up ? '<button class="btn" id="d-new">Upload new version</button><button class="btn" id="d-edit">Edit details</button>' : '') + `<button class="btn" id="d-del">${d.hidden ? 'Restore' : 'Archive or delete'}</button>` : (!up ? `${S.me && !DB.acks.some(a => a.document_id === d.id && a.user_id === S.me.id) ? '<button class="btn" id="d-ack">Mark as read</button>' : ''}<button class="btn" id="d-req">Request a change</button>` : ''));
   $('#scrim').classList.remove('hide'); dr.classList.remove('hide'); $('#dx').focus(); dr.scrollTop = 0;
   const box = $('#pages'), pc = $('#pc'); renderFile(d, box, pc);
-  let pw = 760; const zoom = n => { pw = Math.max(420, Math.min(1400, pw + n)); box.style.setProperty('--pw', pw + 'px'); };
+  let pw = 760; const zoom = n => { pw = Math.max(420, Math.min(1400, pw + n)); box.style.setProperty('--pw', pw + 'px'); if (box._fit) box._fit(); };
   $('#zo').onclick = () => zoom(-120); $('#zi').onclick = () => zoom(120);
-  $('#fs').onclick = () => { const f = dr.classList.toggle('full'); $('#fs').textContent = f ? 'Show details' : 'Full width'; };
+  $('#fs').onclick = () => { const f = dr.classList.toggle('full'); $('#fs').textContent = f ? 'Show details' : 'Full width'; if (box._fit) setTimeout(box._fit, 50); };
   $('#pdl').onclick = $('#d-dl').onclick = () => download(d); $('#dx').onclick = $('#dx2').onclick = close;
   const on = (s, f) => { const e = $(s); if (e) e.onclick = f; };
   on('#d-ack', async () => { try { must(await sb.from('acknowledgements').insert({ document_id: d.id, user_id: S.me.id })); log(`${meName()} read ${d.title}`); toast('Marked as read'); await reload(); openDoc(d.id); } catch (e) { fail(e); } });

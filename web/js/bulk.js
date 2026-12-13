@@ -4,7 +4,9 @@ const BULK_ACCEPT = '.pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png';
 // pick the section from the file name where it's obvious (e.g. "Legionella RA" goes to Legionella and water)
 const SUB_HINTS = { bld: [['Asbestos', /asbestos|acm/i], ['Legionella', /legionella|water|tmv|l8\b/i], ['Electrical', /eicr|electric|wiring|\bpat\b/i], ['Gas', /\bgas\b|boiler|cp12/i], ['Fire systems', /fire alarm|emergency light|extinguisher|sprinkler|bs ?5839|bs ?5266/i], ['Lifting', /loler|\blift|hoist|ramp|crane/i]],
   pol: [['Policy', /policy|statement of intent/i], ['Arrangements', /arrangement/i], ['Procedures', /procedure|sop\b/i]] };
-const guessSub = (cat, text, dflt) => { const h = (SUB_HINTS[cat] || []).find(([, re]) => re.test(text)); return h ? h[0] : (dflt || null); };
+// A reference code in the name wins over words in the title: "BSS-SA-06 Fire Safety and Emergency Procedures" is a safety arrangement.
+const CODE_HINTS = { pol: [['Policy', /(^|[^a-z])(SOI|POL)[\s_-]*\d/i], ['Arrangements', /(^|[^a-z])SA[\s_-]*\d/i], ['Procedures', /(^|[^a-z])(SP|SOP|PR)[\s_-]*\d/i]] };
+const guessSub = (cat, text, dflt) => { const h = (CODE_HINTS[cat] || []).find(([, re]) => re.test(text)) || (SUB_HINTS[cat] || []).find(([, re]) => re.test(text)); return h ? h[0] : (dflt || null); };
 const bulkTitle = n => { const b = n.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim(); return b.charAt(0).toUpperCase() + b.slice(1); };
 
 function pickFiles(list) {
