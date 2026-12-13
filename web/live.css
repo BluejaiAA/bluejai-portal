@@ -318,3 +318,11 @@
 .pw-match{min-height:1.2em;margin:6px 0 0;font-size:14px;color:#9aa7bd}
 .pw-match.pm-ok{color:#17824f;font-weight:600}.pw-match.pm-no{color:#b42318;font-weight:600}
 @media (prefers-color-scheme:dark){.pw-match.pm-ok{color:#5fd39a}.pw-match.pm-no{color:#f0a3a3}.pw-eye{color:#8dbbff}}
+
+/* bulk upload */
+.bk-list{display:flex;flex-direction:column;gap:8px;max-height:420px;overflow:auto;padding:2px}
+.bk-row{display:grid;grid-template-columns:1fr 40px;gap:6px;align-items:center;border:1px solid var(--line,#e3e8f0);border-radius:12px;padding:8px}
+.bk-row input,.bk-row select{margin:0!important;min-width:0}
+.bk-x{width:40px;height:40px;border:0;border-radius:10px;background:transparent;color:#b42318;font-size:18px;cursor:pointer;margin:0}
+.bk-n{grid-column:1/-1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bk-row .bk-t{grid-column:1;grid-row:1}.bk-row .bk-x{grid-column:2;grid-row:1}.bk-row .bk-f{grid-column:1/-1;grid-row:2}.bk-row .bk-n{grid-row:3}
