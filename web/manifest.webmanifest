@@ -1,6 +1,6 @@
 {
-  "name": "Bluejai Client Portal",
-  "short_name": "Bluejai",
+  "name": "Bluejai H&S Portal",
+  "short_name": "H&S Portal",
   "description": "Your health and safety file, inspections and reporting, from Bluejai Safety Solutions.",
   "start_url": "./",
   "scope": "./",
