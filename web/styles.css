@@ -428,3 +428,13 @@ header.top .btn{color:var(--ink);border-color:var(--line)}
 .xl-pv h5{margin:0 0 10px;color:#1C3D7A;font-size:15px}
 .xl-pv table{border-collapse:collapse;font-size:12px;width:auto}
 .xl-pv td{border:1px solid #d5dbe6;padding:4px 8px;white-space:nowrap;vertical-align:top;color:#1b2333}
+/* Standard H&S management system bar */
+.std-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;background:var(--panel,#eef2f8);border-radius:14px;padding:10px 12px;margin:0 0 14px}
+.std-bar span{flex:1 1 200px;font-size:14px}
+.std-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.std-row select{max-width:200px}
+.std-list{display:grid;gap:8px;margin:10px 0}
+.std-row{border:1px solid var(--line,#dde3ee);border-radius:12px;padding:8px 10px}
+.std-row .chk{flex:1;min-width:0}
+.std-row select{flex:0 0 190px;max-width:190px;margin:0}
+@media (max-width:520px){.std-row{flex-wrap:wrap}.std-row select{flex:1 1 100%;max-width:none}}

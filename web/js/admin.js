@@ -115,7 +115,9 @@ function clientDialog(c = {}) {
     const lines = $('#cd-sites').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const [name, code] = l.split('|').map(s => s.trim()); return { name, ref_code: code ? code.toUpperCase() : null }; });
     for (const l of lines) { const ex = ss.find(s => s.name.toLowerCase() === l.name.toLowerCase()); if (ex) await sb.from('sites').update({ ref_code: l.ref_code }).eq('id', ex.id); else must(await sb.from('sites').insert({ client_id: saved.id, ...l })); }
     for (const s of ss) if (!lines.some(l => l.name.toLowerCase() === s.name.toLowerCase())) await sb.from('sites').delete().eq('id', s.id);
-    await loadBase(); if (!S.client) S.client = saved.id; fillClientSwitch(); toast('Saved'); render();
+    let std = '';
+    if (!c.id && typeof addStandardTo === 'function') { try { if (!STD.length) await loadStd(); if (STD.length) { const r = await addStandardTo([saved]); std = `. Standard H&S management system added (${plural(r.added, 'document')})`; } } catch (e) { console.warn('standard set', e); std = '. The standard H&S management system could not be added: use the button in their H&S management system folder'; } }
+    await loadBase(); if (!S.client) S.client = saved.id; fillClientSwitch(); toast('Saved' + std); render();
   });
 }
 function userDialog(u) {
