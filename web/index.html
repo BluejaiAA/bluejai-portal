@@ -15,9 +15,9 @@
 <meta name="application-name" content="H&amp;S Portal">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=28">
-<link rel="stylesheet" href="live.css?v=28">
-<link rel="stylesheet" href="polish.css?v=28">
+<link rel="stylesheet" href="styles.css?v=29">
+<link rel="stylesheet" href="live.css?v=29">
+<link rel="stylesheet" href="polish.css?v=29">
 </head>
 <body>
 
@@ -59,13 +59,26 @@
       <!-- step: set up authenticator app -->
       <form id="f-enrol" class="hide" autocomplete="off">
         <h2>Set up two-step sign-in</h2>
-        <ol class="steps">
-          <li>Install <b>Microsoft Authenticator</b> or <b>Google Authenticator</b> on your phone.</li>
-          <li>In the app, add an account and scan this code.</li>
-          <li>Type the 6-digit code the app shows.</li>
-        </ol>
-        <div class="qr" id="qr"></div>
-        <details class="muted"><summary>Can't scan it?</summary><p>Choose "enter a setup key" in the app and type: <code id="secret"></code></p></details>
+        <div id="enrol-phone" class="hide">
+          <p class="muted" style="margin-top:0">You're on a phone, so there's nothing to scan.</p>
+          <ol class="steps">
+            <li>Install <b>Microsoft Authenticator</b> or <b>Google Authenticator</b> from the app store, then come back here.</li>
+            <li>Tap the button below. Your phone opens the authenticator app and adds the Bluejai portal. (On an iPhone you can also pick the built-in Passwords app.)</li>
+            <li>Come back here and type the 6-digit code it shows.</li>
+          </ol>
+          <a class="btn pri wide" id="otp-link" href="#">Add to my authenticator app</a>
+          <details class="muted" style="margin-top:10px"><summary>Button didn't work?</summary><p>Copy this setup key, then in the app choose <b>Add account</b>, then <b>Enter a setup key</b> (or <b>Enter code manually</b>), and paste it. Use <b>Bluejai portal</b> as the name.</p><p><code id="secret2"></code></p><button type="button" class="btn wide" id="copy-key">Copy setup key</button></details>
+        </div>
+        <div id="enrol-desk">
+          <ol class="steps">
+            <li>Install <b>Microsoft Authenticator</b> or <b>Google Authenticator</b> on your phone.</li>
+            <li>In the app, add an account and scan this code.</li>
+            <li>Type the 6-digit code the app shows.</li>
+          </ol>
+          <div class="qr" id="qr"></div>
+          <details class="muted"><summary>Can't scan it?</summary><p>Choose "enter a setup key" in the app and type: <code id="secret"></code></p></details>
+          <button type="button" class="linkbtn" id="enrol-onphone">Signing in on the same phone as your app?</button>
+        </div>
         <input id="code2" class="code1" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" aria-label="6-digit code" required>
         <p class="err hide" id="err-enrol" role="alert"></p>
         <button class="btn pri wide" type="submit">Finish set-up</button>
@@ -245,30 +258,30 @@
 <div class="dlg hide" id="dlg" role="dialog" aria-modal="true"></div>
 <div class="toast hide" id="toast" role="status"></div>
 
-<script src="config.js?v=28"></script>
-<script src="vendor/supabase.js?v=28"></script>
-<script src="js/core.js?v=28"></script>
-<script src="js/auth.js?v=28"></script>
-<script src="js/views.js?v=28"></script>
-<script src="js/tools.js?v=28"></script>
-<script src="js/admin.js?v=28"></script>
-<script src="js/tools2.js?v=28"></script>
-<script src="js/features.js?v=28"></script>
-<script src="js/main.js?v=28"></script>
-<script src="js/folders.js?v=28"></script>
-<script src="js/library.js?v=28"></script>
-<script src="js/polish.js?v=28"></script>
-<script src="js/news.js?v=28"></script>
-<script src="js/level1.js?v=28"></script>
-<script src="js/contract.js?v=28"></script>
-<script src="js/home2.js?v=28"></script>
-<script src="js/features3.js?v=28"></script>
-<script src="howto/list.js?v=28"></script>
-<script src="js/howto.js?v=28"></script>
-<script src="js/training.js?v=28"></script>
-<script src="js/foldmgr.js?v=28"></script>
-<script src="js/allocate.js?v=28"></script>
-  <script src="js/bulk.js?v=28"></script>
-  <script src="js/standard.js?v=28"></script>
+<script src="config.js?v=29"></script>
+<script src="vendor/supabase.js?v=29"></script>
+<script src="js/core.js?v=29"></script>
+<script src="js/auth.js?v=29"></script>
+<script src="js/views.js?v=29"></script>
+<script src="js/tools.js?v=29"></script>
+<script src="js/admin.js?v=29"></script>
+<script src="js/tools2.js?v=29"></script>
+<script src="js/features.js?v=29"></script>
+<script src="js/main.js?v=29"></script>
+<script src="js/folders.js?v=29"></script>
+<script src="js/library.js?v=29"></script>
+<script src="js/polish.js?v=29"></script>
+<script src="js/news.js?v=29"></script>
+<script src="js/level1.js?v=29"></script>
+<script src="js/contract.js?v=29"></script>
+<script src="js/home2.js?v=29"></script>
+<script src="js/features3.js?v=29"></script>
+<script src="howto/list.js?v=29"></script>
+<script src="js/howto.js?v=29"></script>
+<script src="js/training.js?v=29"></script>
+<script src="js/foldmgr.js?v=29"></script>
+<script src="js/allocate.js?v=29"></script>
+  <script src="js/bulk.js?v=29"></script>
+  <script src="js/standard.js?v=29"></script>
 </body>
 </html>

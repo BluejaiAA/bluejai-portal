@@ -48,8 +48,22 @@ async function startEnrol() {
     img.src = q.startsWith('<') ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(q) : q;
     $('#qr').replaceChildren(img);
     $('#secret').textContent = data.totp.secret;
+    // signing in on the phone itself: no QR to scan, so offer a one-tap link into the authenticator app, and the key to copy
+    const sec = data.totp.secret, iss = 'Bluejai portal';
+    let uri = String(data.totp.uri || '');
+    try { const u = new URL(uri); u.searchParams.set('issuer', iss); uri = 'otpauth://totp/' + encodeURIComponent(iss) + ':' + encodeURIComponent(S?.me?.email || (await sb.auth.getUser()).data.user?.email || 'portal') + '?' + u.searchParams.toString(); } catch (_) { uri = `otpauth://totp/${encodeURIComponent(iss)}?secret=${sec}&issuer=${encodeURIComponent(iss)}`; }
+    $('#otp-link').href = uri; $('#secret2').textContent = sec.replace(/(.{4})/g, '$1 ').trim();
+    const phone = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820;
+    enrolMode(phone);
   } catch (e) { err('#err-enrol', friendly(e)); }
 }
+function enrolMode(phone) { $('#enrol-phone').classList.toggle('hide', !phone); $('#enrol-desk').classList.toggle('hide', phone); }
+$('#enrol-onphone').onclick = () => enrolMode(true);
+$('#copy-key').onclick = async () => {
+  const k = String($('#secret').textContent || '');
+  try { await navigator.clipboard.writeText(k); toast('Setup key copied'); } catch (_) { const r = document.createRange(); r.selectNodeContents($('#secret2')); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); toast('Press and hold to copy the key'); }
+};
+$('#otp-link').addEventListener('click', () => setTimeout(() => { const c = $('#code2'); if (c) c.scrollIntoView({ block: 'center' }); }, 1500));
 
 $('#f-pass').addEventListener('submit', async e => {
   e.preventDefault(); err('#err-pass'); const b = $('#b-pass'); busy(b, true, 'Signing in…');
