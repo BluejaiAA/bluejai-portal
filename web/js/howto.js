@@ -3,7 +3,7 @@
 Object.assign(ICO, { play: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/>' });
 Object.assign(TOOL_ICONS, { howto: 'play' });
 const HOWTO_TOOL = { n: 'How-to videos', d: 'Short videos showing how to use the portal. Most are under half a minute, with captions, so you can watch with the sound off.', stat: () => [`${howtoList().length} short videos`] };
-const howtoList = () => (window.HOWTO || []).filter(v => v.who === 'all' || isAdv() || !(typeof isL1 === 'function' && isL1()));
+const howtoList = () => (window.HOWTO || []).filter(v => v.who === 'all' || isAdv() || (v.who === 'l3' ? S.me?.access === 'admin' : !(typeof isL1 === 'function' && isL1())));
 if (typeof L1_TOOLS !== 'undefined' && !L1_TOOLS.includes('howto')) L1_TOOLS.push('howto');
 
 function howtoCards(list) {

@@ -1,9 +1,10 @@
 // The portal's help videos. Used by the How-to videos page in the portal and the public page at /howto/.
-// who: 'all' = every user, 'l2' = Level 2, Level 3 and Amie (not Level 1).
+// who: 'all' = every user, 'l2' = Level 2, Level 3 and Amie (not Level 1), 'l3' = Level 3 and Amie.
 // To add a training video later: put the .mp4 and a .jpg poster in this folder and add a line to TRAINING.
 window.HOWTO = [
   { id: 'tour', t: 'Full tour of the portal', d: 'A 3-minute tour of everything, at all three access levels, including training courses.', len: '3:21', who: 'l2', sound: true },
   { id: 'signin', t: 'Sign in', d: 'Your email, your password, then the 6-digit code from your authenticator app.', len: '0:22', who: 'all' },
+  { id: 'phone', t: 'Set up sign-in on your phone', d: 'Signing in on the same phone as your authenticator app? No QR code needed.', len: '0:25', who: 'all' },
   { id: 'documents', t: 'Find and open a document', d: 'Browse, filter or search, then read or download it.', len: '0:22', who: 'all' },
   { id: 'hazard', t: 'Report a hazard', d: 'Spotted something that could hurt someone? Tell us in a minute.', len: '0:23', who: 'all' },
   { id: 'accident', t: 'Report an accident or near miss', d: 'What happened, where, and any injury.', len: '0:25', who: 'all' },
@@ -14,5 +15,6 @@ window.HOWTO = [
   { id: 'toolbox', t: 'Run a toolbox talk', d: 'Tick who attended, collect signatures on the phone, print the sheet.', len: '0:23', who: 'l2' },
   { id: 'actions', t: 'Complete an action', d: 'Mark an action done, with a note or a photo as proof.', len: '0:22', who: 'l2' },
   { id: 'calendar', t: 'Add dates to your calendar', d: 'Visits and due dates in Outlook, Google or your iPhone.', len: '0:19', who: 'l2' },
+  { id: 'starter', t: 'Add a new starter', d: 'Directors: invite someone, choose their level, and give them documents to read and sign and training.', len: '0:36', who: 'l3' },
 ];
 window.TRAINING = [];

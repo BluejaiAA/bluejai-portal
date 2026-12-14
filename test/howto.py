@@ -3,7 +3,7 @@ Usage: python3 howto.py <video-id>     Output: /home/claude/video/howto/raw/<id>
 import sys, os, json, time, re, glob
 VID = sys.argv[1]
 LEVEL_OF = {'signin': 'admin', 'documents': 'level1', 'hazard': 'level1', 'accident': 'download', 'check7': 'download', 'inspection': 'download',
-            'toolbox': 'download', 'actions': 'download', 'emergency': 'level1', 'calendar': 'download', 'sites': 'admin'}
+            'toolbox': 'download', 'actions': 'download', 'emergency': 'level1', 'calendar': 'download', 'sites': 'admin', 'phone': 'admin', 'starter': 'admin'}
 LEVEL = LEVEL_OF.get(VID, 'admin' if VID.startswith('adv') or VID.startswith('still_adv') or VID.endswith('_l3') else 'download' if VID.endswith('_l2') else 'level1')
 src = open('/home/claude/bluejai-portal/test/demo.py').read().split('\nimport json\nfrom playwright')[0]
 sys.argv = ['demo.py', LEVEL]
@@ -36,7 +36,7 @@ if VID.startswith('adv') or VID.startswith('still_adv'):
 import datetime as _dt
 dt_now = lambda: _dt.datetime.now(_dt.UTC).replace(tzinfo=None).isoformat() + 'Z'
 PDF = open('/home/claude/video/howto/sample.pdf', 'rb').read()
-SIGNED_IN = VID != 'signin'
+SIGNED_IN = VID not in ('signin', 'phone')
 tok2 = jwt({'sub': ME, 'aal': 'aal2', 'amr': [{'method': 'password', 'timestamp': 1}, {'method': 'totp', 'timestamp': 2}], 'exp': 4102444800, 'role': 'authenticated'})
 tok1 = jwt({'sub': ME, 'aal': 'aal1', 'amr': [{'method': 'password', 'timestamp': 1}], 'exp': 4102444800, 'role': 'authenticated'})
 WHO = g['WHO']
