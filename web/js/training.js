@@ -166,7 +166,7 @@ async function coursePlayer(code) {
       v.onended = done; v.ontimeupdate = () => { if (v.duration && v.currentTime > v.duration - 2) done(); };
       n.onclick = next; const b = $('#cp-b'); if (b) b.onclick = () => { at--; show(); }; return;
     }
-    if (s.k === 'game') { frame(`<div class="cp-card" id="cp-g"></div>`); return playGame(mods[s.i].game, $('#cp-g'), next); }
+    if (s.k === 'game') { frame(`<div class="cp-card" id="cp-g"></div>`); return playGame(mods[s.i].game, $('#cp-g'), next, code); }
     if (s.k === 'test') return runTest(c, frame, close);
   };
   show();
@@ -174,7 +174,7 @@ async function coursePlayer(code) {
 
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
-function playGame(g, el, done) {
+function playGame(g, el, done, code) {
   const head = `<div class="cp-gk">Quick game</div><h2>${esc(g.title || '')}</h2><p class="muted">${esc(g.lead || '')}</p>`;
   const finish = (txt) => { el.insertAdjacentHTML('beforeend', `<div class="cp-done">${txt}</div><button class="btn pri big" id="cp-gn">Next</button>`); $('#cp-gn').onclick = done; };
   if (g.type === 'swipe') {
@@ -226,7 +226,68 @@ function playGame(g, el, done) {
     };
     return one();
   }
+  if (g.type === 'hazard') return playHazard(g, el, head, finish, code);
   el.innerHTML = head; finish('');
+}
+
+// ----- Spot the hazard: pick a workplace picture, tap the hazards drawn on it.
+// Course file: { type: 'hazard', scenes: { key: { name, img, items: [[sprite, x, y, title, why], ...] } } }
+// x and y are on a 1935 x 1080 grid; img is a file in the course folder (e.g. game_garage.jpg).
+function hzSprite(kind, x, y) {
+  const box = (w, h, lab) => `<g transform="translate(${x} ${y})"><rect x="${-w / 2}" y="${-h}" width="${w}" height="${h}" rx="8" fill="#C8935A" stroke="#7a4f22" stroke-width="5"/><rect x="${-w * 0.09}" y="${-h}" width="${w * 0.18}" height="${h}" fill="#E8C48A"/><rect x="${-w / 2 + 10}" y="${-h * 0.62}" width="${w - 20}" height="${h * 0.3}" rx="4" fill="#fff"/><text y="${-h * 0.4}" text-anchor="middle" font-size="${h * 0.2}" font-weight="900" fill="#b42323" font-family="system-ui,sans-serif">${lab}</text></g>`;
+  const pile = (n, w, h, gap, y0) => `<g transform="translate(${x} ${y})">${Array.from({ length: n }, (_, i) => `<rect x="${-w / 2 + (i % 2) * 8}" y="${y0 - i * gap}" width="${w}" height="${h}" rx="6" fill="${i % 2 ? '#C8935A' : '#A9743F'}" stroke="#7a4f22" stroke-width="4" transform="rotate(${(i % 3 - 1) * 3} 0 ${y0 + h / 2 - i * gap})"/>`).join('')}</g>`;
+  const puddle = (fill, op) => `<g transform="translate(${x} ${y})"><path d="M-130 0 C-140 -40 -60 -50 -20 -38 C30 -60 120 -50 130 -12 C140 30 60 40 0 30 C-60 44 -120 30 -130 0Z" fill="${fill}" opacity=".85"/><ellipse cx="-30" cy="-16" rx="40" ry="8" fill="#fff" opacity="${op}"/></g>`;
+  switch (kind) {
+    case 'heavy': return box(150, 120, 'HEAVY');
+    case 'tyre': return `<g transform="translate(${x} ${y})"><circle cy="-70" r="70" fill="#1B1F2A"/><circle cy="-70" r="34" fill="#8A94A6"/><circle cy="-70" r="12" fill="#1B1F2A"/></g>`;
+    case 'water': return puddle('#5DA9F0', .6);
+    case 'spill': return puddle('#3E4A5C', .35);
+    case 'tower': return pile(5, 150, 60, 62, -62);
+    case 'stack': return pile(6, 150, 60, 62, -90);
+    case 'jack': return `<g transform="translate(${x} ${y})"><rect x="-90" y="-50" width="140" height="44" rx="10" fill="#D93A2B"/><circle cx="-60" cy="-6" r="14" fill="#1B1F2A"/><circle cx="30" cy="-6" r="14" fill="#1B1F2A"/><rect x="40" y="-36" width="300" height="14" rx="7" fill="#D93A2B" transform="rotate(8 40 -30)"/></g>`;
+    case 'bag': return `<g transform="translate(${x} ${y})"><path d="M-90 0 C-120 -120 -70 -200 0 -205 C70 -200 120 -120 90 0Z" fill="#fff" stroke="#8A94A6" stroke-width="5"/><path d="M-40 -200 C-40 -250 40 -250 40 -200" stroke="#FF8A3D" stroke-width="12" fill="none"/></g>`;
+    case 'chair': return `<g transform="translate(${x} ${y})"><rect x="-70" y="-110" width="140" height="18" rx="6" fill="#0D47A1"/><rect x="-70" y="-230" width="18" height="130" rx="6" fill="#0D47A1"/><rect x="-66" y="-100" width="12" height="100" fill="#0D47A1"/><rect x="54" y="-100" width="12" height="100" fill="#0D47A1"/></g>`;
+    case 'linen': return `<g transform="translate(${x} ${y})">${[0, 1, 2, 3, 4, 5].map(i => `<rect x="${-110 + (i % 2) * 10}" y="${-40 - i * 38}" width="220" height="36" rx="14" fill="#fff" stroke="#C9D3E2" stroke-width="4"/>`).join('')}</g>`;
+    case 'cable': return `<g transform="translate(${x} ${y})"><path d="M-260 0 C-180 -40 -120 40 -40 0 S100 -40 160 10 S240 30 280 -10" stroke="#1B1F2A" stroke-width="12" fill="none" stroke-linecap="round"/><rect x="270" y="-30" width="40" height="30" rx="6" fill="#FF8A3D"/></g>`;
+    case 'flat': return `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="0" rx="52" ry="26" fill="#1B1F2A"/><g transform="translate(-10 -90)"><rect x="-60" y="-30" width="120" height="48" rx="10" fill="#fff" stroke="#b42323" stroke-width="5"/><text y="8" text-anchor="middle" font-size="30" font-weight="900" fill="#b42323" font-family="system-ui,sans-serif">FLAT</text></g></g>`;
+    case 'mat': return `<g transform="translate(${x} ${y})"><path d="M-150 0 L130 -8 L150 -40 L-120 -30Z" fill="#6b7a8f" stroke="#3E4A5C" stroke-width="4"/><path d="M110 -38 C140 -70 170 -60 150 -40" fill="#6b7a8f" stroke="#3E4A5C" stroke-width="4"/></g>`;
+    case 'dark': return `<g transform="translate(${x} ${y})"><circle cy="-60" r="70" fill="#1B1F2A" opacity=".55"/><path d="M-20 -100 L20 -100 L10 -40 L-10 -40Z" fill="#FFD54F" opacity=".5"/><path d="M-40 -130 L40 -20 M40 -130 L-40 -20" stroke="#b42323" stroke-width="10"/></g>`;
+    case 'none': return '';
+    default: return box(150, 120, '!');
+  }
+}
+async function playHazard(g, el, head, finish, code) {
+  const sc = g.scenes || {}, keys = Object.keys(sc); if (!keys.length) { el.innerHTML = head; return finish(''); }
+  const urls = {}; await Promise.all(keys.map(async k => { try { urls[k] = await courseUrl(code, sc[k].img); } catch (_) { urls[k] = ''; } }));
+  let sec = keys[0], found = new Set(), miss = 0, doneOnce = false;
+  el.innerHTML = `${head}<div class="hz-pick" role="group" aria-label="Choose a workplace">${keys.map(k => `<button class="btn" type="button" data-hz="${esc(k)}" aria-pressed="${k === sec}">${esc(sc[k].name || k)}</button>`).join('')}</div>
+    <svg class="hz-pic" viewBox="0 0 1935 1080" role="img" aria-label="Workplace picture with hidden hazards. Tap the hazards, or open the list below."></svg>
+    <div class="hz-bar"><span id="hz-pips"></span><b id="hz-cnt"></b><button class="btn" type="button" id="hz-hint">Hint</button></div>
+    <div class="fb" id="hz-fb" role="status">${esc(g.prompt || 'Tap anything that looks like a hazard.')}</div>
+    <details class="hz-alt"><summary>Can't use a mouse or touchscreen? List the hazards</summary><ul id="hz-list"></ul><button class="btn" type="button" id="hz-skip">I've read the list</button></details>`;
+  const svg = el.querySelector('.hz-pic'), fb = $('#hz-fb');
+  const draw = () => {
+    const S = sc[sec], its = S.items || [];
+    svg.innerHTML = `<image href="${urls[sec]}" x="0" y="0" width="1935" height="1080" preserveAspectRatio="none"/>` + its.map(it => hzSprite(it[0], it[1], it[2])).join('') +
+      its.map((it, i) => found.has(i) ? `<g><circle cx="${it[1]}" cy="${it[2] - 60}" r="110" fill="none" stroke="#2DB37A" stroke-width="12"/><circle cx="${it[1] + 80}" cy="${it[2] - 140}" r="30" fill="#2DB37A"/><path d="M${it[1] + 66} ${it[2] - 140} l10 10 l18 -20" stroke="#fff" stroke-width="7" fill="none"/></g>` : '').join('');
+    $('#hz-pips').innerHTML = its.map((_, i) => `<span class="hz-pip ${found.has(i) ? 'on' : ''}"></span>`).join('');
+    $('#hz-cnt').textContent = `${found.size} of ${its.length} found` + (miss ? `, ${plural(miss, 'wrong tap')}` : '');
+    $('#hz-list').innerHTML = its.map(it => `<li><b>${esc(it[3])}.</b> ${esc(it[4])}</li>`).join('');
+  };
+  svg.onclick = e => {
+    const its = sc[sec].items || [], pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    let hit = -1, best = 1e9; its.forEach((it, i) => { const d = Math.hypot(p.x - it[1], p.y - (it[2] - 60)); if (d < 150 && d < best) { best = d; hit = i; } });
+    if (hit < 0) { miss++; fb.className = 'fb no'; fb.innerHTML = '<b>Nope.</b> Nothing risky there. Keep looking.'; draw(); return; }
+    found.add(hit); fb.className = 'fb ok'; fb.innerHTML = `<b>${esc(its[hit][3])}.</b> ${esc(its[hit][4])}`; draw();
+    if (found.size === its.length) {
+      fb.innerHTML += `<p><b>All ${its.length} found${miss ? ` with ${plural(miss, 'wrong tap')}` : ', no wrong taps. Eagle eyes'}.</b> Try another workplace if you like.</p>`;
+      if (!doneOnce) { doneOnce = true; finish(''); }
+    }
+  };
+  $('#hz-hint').onclick = () => { const its = sc[sec].items || [], i = its.findIndex((_, i) => !found.has(i)); if (i < 0) return; fb.className = 'fb'; fb.innerHTML = `<b>Hint:</b> look around the ${its[i][1] < 650 ? 'left' : its[i][1] > 1300 ? 'right' : 'middle'} of the picture, ${its[i][2] < 600 ? 'up high' : 'near the floor'}.`; };
+  el.querySelectorAll('[data-hz]').forEach(b => b.onclick = () => { sec = b.dataset.hz; found = new Set(); miss = 0; el.querySelectorAll('[data-hz]').forEach(x => x.setAttribute('aria-pressed', x === b)); fb.className = 'fb'; fb.textContent = g.prompt || 'Tap anything that looks like a hazard.'; draw(); });
+  $('#hz-skip').onclick = () => { if (!doneOnce) { doneOnce = true; finish(''); } };
+  draw();
 }
 
 function runTest(c, frame, close) {
