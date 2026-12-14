@@ -26,6 +26,23 @@ async function allCourseCodes() {
   if (error || !Array.isArray(data)) return (CRS.all = []);
   return (CRS.all = data.filter(x => !x.id && /^[A-Z0-9_-]+$/i.test(x.name)).map(x => x.name).sort());
 }
+// Core (generic) courses go to every client: a new client gets all of them, and a newly uploaded Core course
+// is switched on for every existing client. Add-on courses stay as ticks per client.
+async function coreCourseCodes() {
+  const all = await allCourseCodes();
+  const cs = await Promise.all(all.map(c => courseJson(c).catch(() => null)));
+  return all.filter((c, i) => cs[i]?.tier === 'core');
+}
+async function addCoursesTo(clients, codes) {
+  let n = 0;
+  for (const c of clients.filter(Boolean)) {
+    const have = c.courses || [], add = codes.filter(x => !have.includes(x));
+    if (!add.length) continue;
+    const next = [...have, ...add];
+    must(await sb.from('clients').update({ courses: next }).eq('id', c.id)); c.courses = next; n++;
+  }
+  return n;
+}
 const myResult = code => (DB.cresults || []).find(r => r.course_code === code && r.user_id === S.me?.id);
 
 { const _lc = loadClient; loadClient = async function () {
@@ -87,7 +104,8 @@ async function allocBox(codes) {
   const all = await allCourseCodes();
   const cs = (await Promise.all(all.map(c => courseJson(c).catch(() => ({ code: c, title: c }))))).filter(Boolean);
   return `<div class="card cr-alloc"><h3>Courses for ${esc(client()?.name || 'this client')}</h3><p class="muted">Tick the courses this client has paid for. Everyone with a login there can then take them.</p>
-    ${cs.length ? `<div class="cr-ticks">${cs.map(c => `<label class="cr-tick"><input type="checkbox" data-crck="${esc(c.code)}" ${codes.includes(c.code) ? 'checked' : ''}><span><b>${esc(c.title)}</b><small>${esc(c.code)}${c.version ? ` · v${esc(c.version)}` : ''}</small></span></label>`).join('')}</div>
+    <p class="muted">Core courses are switched on for every new client, and a new Core course is switched on for all clients when you first upload it. Add-on courses are only ticked here.</p>
+    ${cs.length ? `<div class="cr-ticks">${cs.map(c => `<label class="cr-tick"><input type="checkbox" data-crck="${esc(c.code)}" ${codes.includes(c.code) ? 'checked' : ''}><span><b>${esc(c.title)}</b><small>${esc(c.code)}${c.version ? ` · v${esc(c.version)}` : ''}${c.tier === 'core' ? ' · Core' : c.tier ? ' · Add-on' : ''}</small></span></label>`).join('')}</div>
       <button class="btn pri" id="cr-save">Save courses</button>` : '<p class="muted">No course files uploaded yet.</p>'}
     <details class="cr-up"><summary>Upload or update course files</summary>
       <p class="muted">Choose the course code, then the files from its folder (course.bluejai.json, thumb.jpg and the module videos). You can add them a few at a time.</p>
@@ -108,6 +126,7 @@ function wireAlloc() {
     if (!/^[A-Z0-9_-]{2,12}$/.test(code)) { m.textContent = 'Type the course code first, e.g. ISO.'; return; }
     if (!fs.length) { m.textContent = 'Choose the files to upload.'; return; }
     u.disabled = true; let n = 0;
+    const hadJson = await courseJson(code).then(() => true, () => false);
     try {
       for (const f of fs) {
         m.textContent = `Uploading ${f.name} (${n + 1} of ${fs.length})…`;
@@ -115,6 +134,15 @@ function wireAlloc() {
         must(await sb.storage.from('courses').upload(`${code}/${name}`, f, { upsert: true, contentType: f.type || undefined })); n++;
       }
       delete CRS.json[code]; CRS.all = null; m.textContent = `Uploaded ${plural(n, 'file')} to ${code}.`; toast('Course files uploaded');
+      if (!hadJson && fs.some(f => /\.json$/i.test(f.name))) {
+        const cj = await courseJson(code).catch(() => null);
+        if (cj?.tier === 'core') {
+          m.textContent = `Uploaded ${plural(n, 'file')} to ${code}. Switching this Core course on for every client…`;
+          const k = await addCoursesTo(CLIENTS, [code]);
+          m.textContent = `Uploaded ${plural(n, 'file')} to ${code}. Core course: switched on for ${plural(k, 'more client')}.`;
+          TOOLS.courses = COURSES_TOOL; renderCourses();
+        }
+      }
     } catch (e) { m.textContent = `Stopped after ${plural(n, 'file')}: ${e.message || e}`; }
     u.disabled = false;
   };

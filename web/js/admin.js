@@ -187,6 +187,7 @@ function clientDialog(c = {}) {
     for (const s of ss) if (!lines.some(l => l.name.toLowerCase() === s.name.toLowerCase())) await sb.from('sites').delete().eq('id', s.id);
     let std = '';
     if (!c.id && typeof addStandardTo === 'function') { try { if (!STD.length) await loadStd(); if (STD.length) { const r = await addStandardTo([saved]); std = `. Standard H&S management system added (${plural(r.added, 'document')})`; } } catch (e) { console.warn('standard set', e); std = '. The standard H&S management system could not be added: use the button in their H&S management system folder'; } }
+    if (!c.id && typeof coreCourseCodes === 'function') { try { const cc = await coreCourseCodes(); if (cc.length) { await addCoursesTo([saved], cc); std += `. Core courses switched on (${cc.length})`; } } catch (e) { console.warn('core courses', e); std += '. Core courses could not be switched on: tick them in Training courses'; } }
     await loadBase(); if (!S.client) S.client = saved.id; fillClientSwitch(); toast('Saved' + std); render();
   });
 }
