@@ -158,5 +158,5 @@ with sync_playwright() as p:
     ctx.close(); b.close()
 if path: os.replace(path, f'{OUT}/{VID}.webm'); import shutil; shutil.rmtree(f'{OUT}/tmp_{VID}', ignore_errors=True)
 json.dump({'start': start, 'end': end}, open(f'{OUT}/{VID}.json', 'w'))
-[print('REQ', *r) for r in REQLOG if VID.startswith('test_dir') or VID in ('adv_bulk','adv_visitinv')]
+[print('REQ', *r) for r in REQLOG if VID.startswith('test_dir') or VID in ('adv_bulk','adv_visitinv','adv_visitaddr')]
 print(VID, 'ok', round(end - start, 1), 's', 'ERRORS', errs)

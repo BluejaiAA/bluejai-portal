@@ -11,7 +11,8 @@ function ics(v: { id: string; starts_at: string; ends_at: string; visit_type: st
     `UID:visit-${v.id}@bluejai.co.uk`, `DTSTAMP:${f(new Date().toISOString())}`, `DTSTART:${f(v.starts_at)}`, `DTEND:${f(v.ends_at)}`,
     `SUMMARY:${v.visit_type} with Bluejai Safety Solutions (${client})`, `LOCATION:${(v.location ?? "").replace(/,/g, "\\,")}`,
     `DESCRIPTION:${desc.replace(/,/g, "\\,")}`, `ORGANIZER;CN=${organiser.name}:mailto:${organiser.email}`,
-    ...attendees.map((a) => `ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:${a}`),
+    ...attendees.filter((a) => a.toLowerCase() !== organiser.email.toLowerCase()).map((a) => `ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:${a}`),
+    `LAST-MODIFIED:${f(new Date().toISOString())}`,
     `STATUS:${method === "CANCEL" ? "CANCELLED" : "CONFIRMED"}`, "SEQUENCE:" + Math.floor(Date.now() / 60000), "END:VEVENT", "END:VCALENDAR",
   ].join("\r\n");
 }
@@ -114,7 +115,7 @@ Deno.serve(async (req) => {
             { text: "Upload it now", url: `${s.url}/#f-up` }), { replyTo: s.email });
         return json({ ok: true });
       }
-      case "visit": case "visit_cancel": {   // calendar invite to client users and Amie
+      case "visit": case "visit_update": case "visit_cancel": {   // calendar invite to client users and Amie
         if (!isAdviser) return json({ error: "Not allowed" }, 403);
         const { data: v } = await sb.from("visits").select("*").eq("id", id).single();
         if (!v) return json({ error: "Not found" }, 404);
@@ -128,8 +129,10 @@ Deno.serve(async (req) => {
         const when = `${ukDate(v.starts_at)}, ${ukTime(v.starts_at)} to ${ukTime(v.ends_at)}`;
         const body = method === "CANCEL" ? `<p>The ${esc(v.visit_type)} on <b>${when}</b> has been cancelled. ${esc(s.name)} will be in touch to rearrange.</p>`
           : `<p>Your next visit with ${esc(s.name)} is booked for <b>${when}</b>.</p><p><b>What we'll cover</b></p><ol>${(v.agenda ?? []).map((a: { item: string; who?: string }) => `<li>${esc(a.item)}${a.who ? ` <span style="color:#56607a">(${esc(a.who)})</span>` : ""}</li>`).join("")}</ol><p>The calendar invite is attached. Accept it to add the visit to your diary.</p>`;
-        await sendEmail([...to, s.email], `${method === "CANCEL" ? "Cancelled: " : ""}${v.visit_type} with Bluejai, ${when}`,
-          layout(method === "CANCEL" ? "Visit cancelled" : `${v.visit_type} booked`, body, { text: "See the visit", url: `${s.url}/#visits` }),
+        const upd = type === "visit_update" && method !== "CANCEL";
+        const body2 = upd ? `<p style="background:#eef4ff;padding:10px 12px;border-radius:10px"><b>This is an update.</b> It replaces the invite sent earlier, so your calendar should move the existing appointment rather than add a new one. If you do end up with two, delete the older one.</p>` + body : body;
+        await sendEmail([...to, s.email], `${method === "CANCEL" ? "Cancelled: " : upd ? "Updated: " : ""}${v.visit_type} with Bluejai, ${when}`,
+          layout(method === "CANCEL" ? "Visit cancelled" : upd ? `${v.visit_type} updated` : `${v.visit_type} booked`, body2, { text: "See the visit", url: `${s.url}/#visits` }),
           { replyTo: s.email, attachments: att });
         return json({ ok: true });
       }
