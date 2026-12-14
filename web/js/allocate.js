@@ -12,10 +12,24 @@ function allocFields(u) {
   const done = new Set((DB.signpeople || []).filter(p => u && p.user_id === u.id).map(p => DB.signoffs.find(s => s.id === p.signoff_id)?.document_id));
   const codes = myCourseCodes();
   const have = new Set((DB.cassign || []).filter(a => u && a.user_id === u.id).map(a => a.course_code));
-  return `<div class="al-box"><h4>What do they need to do?</h4><p class="muted">Optional. They get one email listing everything, and it shows on their home page.</p>
-    <label>Read and sign</label>${docs.length ? `<div class="al-list">${order.map(f => `<div class="al-grp">${esc(fname(f))}</div>` + docs.filter(d => d.folder_id === f).sort((a, b) => a.title.localeCompare(b.title)).map(d => `<label class="chk"><input type="checkbox" data-aldoc="${d.id}" ${done.has(d.id) ? 'disabled' : ''}> ${esc(d.title)}${done.has(d.id) ? ' <small class="muted">(already sent)</small>' : ''}</label>`).join('')).join('')}</div>` : '<p class="muted">No documents published yet.</p>'}
+  const grp = f => { const ds = docs.filter(d => d.folder_id === f).sort((a, b) => a.title.localeCompare(b.title)); const open = ds.filter(d => !done.has(d.id)).length;
+    return `<details class="al-fold"><summary><label class="chk al-fall" onclick="event.stopPropagation()"><input type="checkbox" data-alfold="${esc(f)}" ${open ? '' : 'disabled'}> <b>${esc(fname(f))}</b></label><span class="muted al-cnt" data-alcnt="${esc(f)}">${ds.length} document${ds.length === 1 ? '' : 's'}</span></summary>${ds.map(d => `<label class="chk"><input type="checkbox" data-aldoc="${d.id}" data-alf="${esc(f)}" ${done.has(d.id) ? 'disabled' : ''}> ${esc(d.title)}${done.has(d.id) ? ' <small class="muted">(already sent)</small>' : ''}</label>`).join('')}</details>`; };
+  return `<details class="al-box" ${u ? 'open' : ''}><summary><h4>Anything to read and sign, or training? <span class="muted" style="font-weight:400">(optional)</span></h4></summary>
+    <p class="muted">This doesn't control what they can see: their level does that, and Level 3 already sees every document. Only tick what you want them to formally read and sign, or a course to complete. They get one email listing it, and it shows on their home page.</p>
+    <label>Read and sign</label>${docs.length ? `<p class="muted" style="margin-top:0">Tick a folder to send all of it, or open it to pick single documents.</p><div class="al-list">${order.map(grp).join('')}</div>` : '<p class="muted">No documents published yet.</p>'}
     ${codes.length ? `<label>Training courses</label><div class="al-list short">${codes.map(c => `<label class="chk"><input type="checkbox" data-alcrs="${c}" ${have.has(c) ? 'checked disabled' : ''}> ${esc(CRS.json[c]?.title || c)}${have.has(c) ? ' <small class="muted">(already allocated)</small>' : ''}</label>`).join('')}</div>` : ''}
-    <label for="al-due">Complete by</label><input id="al-due" type="date" value="${addDaysISO(14)}"></div>`;
+    <label for="al-due">Complete by</label><input id="al-due" type="date" value="${addDaysISO(14)}"></details>`;
+}
+// folder tick = every document in it; a document tick updates its folder's tick and count
+document.addEventListener('change', e => {
+  const fb = e.target.closest && e.target.closest('[data-alfold]');
+  if (fb) { $$(`[data-alf="${CSS.escape(fb.dataset.alfold)}"]`).filter(x => !x.disabled).forEach(x => x.checked = fb.checked); alCount(fb.dataset.alfold); return; }
+  const db = e.target.closest && e.target.closest('[data-aldoc]'); if (db) alCount(db.dataset.alf);
+});
+function alCount(f) {
+  const all = $$(`[data-alf="${CSS.escape(f)}"]`), on = all.filter(x => x.checked && !x.disabled).length, free = all.filter(x => !x.disabled).length;
+  const fb = $(`[data-alfold="${CSS.escape(f)}"]`); if (fb) { fb.checked = free > 0 && on === free; fb.indeterminate = on > 0 && on < free; }
+  const c = $(`[data-alcnt="${CSS.escape(f)}"]`); if (c) c.textContent = on ? `${on} of ${all.length} ticked` : `${all.length} document${all.length === 1 ? '' : 's'}`;
 }
 const allocPicked = () => ({ docs: $$('[data-aldoc]').filter(x => x.checked && !x.disabled).map(x => x.dataset.aldoc), codes: $$('[data-alcrs]').filter(x => x.checked && !x.disabled).map(x => x.dataset.alcrs), due: $('#al-due')?.value || null });
 

@@ -335,3 +335,13 @@
 .inv-del{background:transparent;border:0;color:#b42318;font-weight:600;cursor:pointer;width:auto;margin:0;padding:4px 6px}
 .inv-add{margin-top:10px;border-top:1px solid var(--line,#e3e8f0);padding-top:8px}
 .inv-add .btn{width:auto;margin-top:8px}
+
+/* allocation: folders fold up, tick a whole folder */
+details.al-box>summary{list-style:none;cursor:pointer}details.al-box>summary::-webkit-details-marker{display:none}
+details.al-box>summary h4::before{content:'▸ ';color:#2b6fd6}details.al-box[open]>summary h4::before{content:'▾ '}
+.al-fold{border-bottom:1px solid #eef2f8;padding:4px 0}.al-fold:last-child{border-bottom:0}
+.al-fold>summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;padding:4px 0}.al-fold>summary::-webkit-details-marker{display:none}
+.al-fold>summary::after{content:'▸';margin-left:auto;color:#5b6680}.al-fold[open]>summary::after{content:'▾'}
+.al-fall{margin:0!important}.al-cnt{font-size:13px}
+.al-fold>.chk{padding-left:22px}
+.al-list{max-height:320px}

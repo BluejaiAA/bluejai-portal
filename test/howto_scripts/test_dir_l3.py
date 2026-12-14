@@ -4,6 +4,6 @@ nav('people'); W(1500); pg.screenshot(path='/tmp/dir1.jpg', type='jpeg', quality
 print('rows:', pg.locator('table.tbl tr').count() - 1)
 print('btn:', pg.locator('#pu-add').count(), pg.evaluate('location.hash'), pg.evaluate("document.querySelector('#tl-title')?.textContent")); print('try:', pg.evaluate('(async () => { try { await warmCourses(); userDialog(); return "ok" } catch (e) { return String(e) + e.stack } })()')); W(800)
 pg.fill('#us-n', 'Sam Socket'); pg.fill('#us-j', 'Apprentice electrician'); pg.fill('#us-e', 'sam@markswithsparks.example'); pg.select_option('#us-a', 'level1')
-pg.locator('[data-aldoc]').nth(0).check(); pg.locator('[data-aldoc]').nth(1).check(); pg.locator('[data-alcrs="ISO"]').check()
+pg.evaluate("document.querySelector('details.al-box').open=true"); W(200); pg.locator('[data-alfold]').nth(0).check(); W(200); pg.evaluate("document.querySelectorAll('.al-fold')[1].open=true"); W(200); pg.locator('.al-fold').nth(1).locator('[data-aldoc]').nth(0).check(); print('fold', pg.evaluate("[...document.querySelectorAll('[data-alcnt]')].map(e=>e.textContent).slice(0,3)")); pg.evaluate("document.querySelector('.al-box').scrollIntoView()"); pg.screenshot(path='/tmp/al.png'); pg.locator('[data-alcrs="ISO"]').check()
 pg.evaluate("document.querySelector('.al-box').scrollIntoView()"); W(300); pg.screenshot(path='/tmp/dir2.jpg', type='jpeg', quality=85)
 pg.click('#g-ok'); W(2000); print('toast:', pg.evaluate("document.querySelector('#toast').textContent"), 'err:', pg.evaluate("document.querySelector('#g-err')?.textContent"))
