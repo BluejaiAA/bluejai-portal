@@ -62,16 +62,76 @@ const localT = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 function visitDialog(v) {
   const st = v ? new Date(v.starts_at) : (() => { const d = addD(14); d.setHours(9, 30); return d; })(), en = v ? new Date(v.ends_at) : (() => { const d = new Date(st); d.setHours(12, 30); return d; })();
   const ag = (v?.agenda || []).map(a => a.who ? `${a.item} | ${a.who}` : a.item).join('\n');
-  dialog(v ? 'Edit visit' : 'Schedule a visit', `<label for="sv-type">Visit type</label><input id="sv-type" value="${esc(v?.visit_type || 'Safety MOT')}">${siteSelect('sv-site', v?.site_id ?? defSite())}<div class="two"><div><label for="sv-date">Date</label><input id="sv-date" type="date" value="${localDT(st)}"></div><div><label for="sv-loc">Location</label><input id="sv-loc" value="${esc(v?.location || client()?.address || '')}"></div></div><div class="two"><div><label for="sv-st">Start</label><input id="sv-st" type="time" value="${localT(st)}"></div><div><label for="sv-en">Finish</label><input id="sv-en" type="time" value="${localT(en)}"></div></div><label for="sv-ag">Agenda: one item per line. Add who should join after a | sign.</label><textarea id="sv-ag" placeholder="Workshop and yard walk-round | Bodyshop manager">${esc(ag)}</textarea><label class="chk"><input type="checkbox" id="sv-inv" checked> Email a calendar invite to the client and you</label>${v ? '<label class="chk"><input type="checkbox" id="sv-cancel"> Cancel this visit</label>' : ''}`, v ? 'Save' : 'Save and send invite', async () => {
+  dialog(v ? 'Edit visit' : 'Schedule a visit', `<label for="sv-type">Visit type</label><input id="sv-type" value="${esc(v?.visit_type || 'Safety MOT')}">${siteSelect('sv-site', v?.site_id ?? defSite())}<div class="two"><div><label for="sv-date">Date</label><input id="sv-date" type="date" value="${localDT(st)}"></div><div><label for="sv-loc">Location</label><input id="sv-loc" value="${esc(v?.location || client()?.address || '')}"></div></div><div class="two"><div><label for="sv-st">Start</label><input id="sv-st" type="time" value="${localT(st)}"></div><div><label for="sv-en">Finish</label><input id="sv-en" type="time" value="${localT(en)}"></div></div><label for="sv-ag">Agenda: one item per line. Add who should join after a | sign.</label><textarea id="sv-ag" placeholder="Workshop and yard walk-round | Bodyshop manager">${esc(ag)}</textarea><label class="chk"><input type="checkbox" id="sv-inv" checked> Email a calendar invite (you always get a copy)</label><div id="sv-who"></div>${v ? '<label class="chk"><input type="checkbox" id="sv-cancel"> Cancel this visit</label>' : ''}`, v ? 'Save' : 'Save and send invite', async () => {
     if (v && $('#sv-cancel')?.checked) { must(await sb.from('visits').update({ status: 'cancelled' }).eq('id', v.id)); notify('visit_cancel', v.id); toast('Visit cancelled. Everyone has been told'); return reload(); }
     const dt = $('#sv-date').value; if (!dt) throw new Error('Choose a date');
     const [y, m, d] = dt.split('-').map(Number), [sh, sm] = ($('#sv-st').value || '09:30').split(':').map(Number), [eh, em] = ($('#sv-en').value || '12:30').split(':').map(Number);
     const row = { client_id: S.client, site_id: siteVal('sv-site'), visit_type: $('#sv-type').value.trim() || 'Visit', starts_at: new Date(y, m - 1, d, sh, sm).toISOString(), ends_at: new Date(y, m - 1, d, eh, em).toISOString(), location: $('#sv-loc').value.trim() || null, agenda: $('#sv-ag').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const [item, who] = l.split('|').map(s => s.trim()); return who ? { item, who } : { item }; }) };
+    if ($('#inv-e') && $('#inv-e').value.trim()) { if (!okEmail($('#inv-e').value)) throw new Error('Check the email address under Add someone, or clear it'); $('#inv-add').click(); }
+    const inv = invPicked(); if ($('#sv-inv').checked && !inv.length) throw new Error('Tick at least one person to invite, or untick the calendar invite');
+    row.invitees = inv; await invSaveContacts(row.site_id);
     const saved = v ? must(await sb.from('visits').update(row).eq('id', v.id).select().single()) : must(await sb.from('visits').insert(row).select().single());
     if ($('#sv-inv').checked) notify('visit', saved.id); log(`${meName()} ${v ? 'updated' : 'scheduled'} ${row.visit_type} for ${fmt(new Date(row.starts_at))}`);
     toast($('#sv-inv').checked ? 'Saved. Calendar invites sent' : 'Saved'); await reload();
   });
 }
+// ---- who gets the visit invite: the client's portal users for that site, the site's saved contacts, and anyone you add ----
+let INV = null;
+const invKey = e => String(e || '').trim().toLowerCase();
+const okEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e || '').trim());
+function invInit(v) {
+  INV = { added: [], ticks: null };
+  if (v && Array.isArray(v.invitees)) INV.ticks = new Set(v.invitees.map(x => invKey(x.email)));
+  if (v && Array.isArray(v.invitees)) v.invitees.forEach(x => INV.added.push({ name: x.name || '', email: x.email, save: false, kept: true }));
+  invRender(); const ss = $('#sv-site'); if (ss) ss.addEventListener('change', () => { INV.ticks = INV.ticks || invCurrentTicks(); invRender(); });
+  const cb = $('#sv-inv'); if (cb) cb.addEventListener('change', () => $('#sv-who').classList.toggle('hide', !cb.checked));
+}
+function invCurrentTicks() { return new Set([...document.querySelectorAll('[data-vinv]')].filter(c => c.checked).map(c => c.dataset.vinv)); }
+function invPeople(site) {
+  const out = [], seen = new Set(), push = (name, email, tag) => { const k = invKey(email); if (!okEmail(email) || seen.has(k)) return; seen.add(k); out.push({ name, email: String(email).trim(), tag }); };
+  (DB.people || []).filter(p => p.role !== 'adviser' && p.email).filter(p => !site || !(p.site_ids || []).length || (p.site_ids || []).includes(site))
+    .forEach(p => push(p.full_name || p.email, p.email, 'Portal user'));
+  ALLSITES.filter(s => s.client_id === S.client && (!site || s.id === site)).forEach(s => (s.contacts || []).forEach(c => push(c.name || c.email, c.email, `${s.name} contact`)));
+  INV.added.forEach(a => push(a.name || a.email, a.email, a.save ? 'Added, saved to site' : 'Added for this visit'));
+  return out;
+}
+function invRender() {
+  const box = $('#sv-who'); if (!box) return;
+  const site = siteVal('sv-site'), sname = site ? (ALLSITES.find(s => s.id === site)?.name || 'this site') : null;
+  const list = invPeople(site), keep = INV.ticks;
+  box.innerHTML = `<div class="inv-box"><b>Who gets the invite</b>${list.length ? list.map(p => { const k = invKey(p.email), siteC = /contact$/.test(p.tag); return `<label class="chk inv-row"><input type="checkbox" data-vinv="${esc(k)}" data-name="${esc(p.name)}" data-email="${esc(p.email)}" ${!keep || keep.has(k) ? 'checked' : ''}> <span><b>${esc(p.name)}</b> <span class="muted">${esc(p.email)} · ${esc(p.tag)}</span></span>${siteC ? `<button type="button" class="inv-del" data-invdel="${esc(k)}" aria-label="Remove ${esc(p.email)} from the saved contacts">Remove</button>` : ''}</label>`; }).join('') : '<p class="muted">Nobody yet. Add someone below.</p>'}
+    <div class="inv-add"><label for="inv-n">Add someone</label><div class="two"><input id="inv-n" placeholder="Name" autocomplete="off"><input id="inv-e" type="email" placeholder="Email address" autocomplete="off" inputmode="email"></div>
+    ${sname ? `<label class="chk"><input type="checkbox" id="inv-save" checked> Save them as a ${esc(sname)} contact for future visits</label>` : '<p class="muted" style="font-size:13px">Choose a site above to save people as contacts for that site.</p>'}
+    <button type="button" class="btn" id="inv-add">Add</button></div></div>`;
+  $('#inv-add').onclick = () => {
+    const name = $('#inv-n').value.trim(), email = $('#inv-e').value.trim();
+    if (!okEmail(email)) return toast('Type a full email address');
+    INV.ticks = invCurrentTicks(); INV.ticks.add(invKey(email));
+    INV.added = INV.added.filter(a => invKey(a.email) !== invKey(email)); INV.added.push({ name, email, save: !!($('#inv-save')?.checked) });
+    invRender(); $('#inv-n').focus();
+  };
+  $('#inv-e').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#inv-add').click(); } };
+  box.querySelectorAll('[data-invdel]').forEach(b => b.onclick = async e => {
+    e.preventDefault(); const k = b.dataset.invdel;
+    for (const s of ALLSITES.filter(s => s.client_id === S.client && (s.contacts || []).some(c => invKey(c.email) === k))) {
+      const contacts = (s.contacts || []).filter(c => invKey(c.email) !== k);
+      const { error } = await sb.from('sites').update({ contacts }).eq('id', s.id); if (error) return fail(error, "Couldn't remove them");
+      s.contacts = contacts;
+    }
+    INV.ticks = invCurrentTicks(); toast('Removed from the saved contacts'); invRender();
+  });
+}
+function invPicked() { return [...document.querySelectorAll('[data-vinv]')].filter(c => c.checked).map(c => ({ name: c.dataset.name, email: c.dataset.email })); }
+async function invSaveContacts(site) {
+  if (!site || !INV) return; const s = ALLSITES.find(x => x.id === site); if (!s) return;
+  const add = INV.added.filter(a => a.save && !a.kept && !(s.contacts || []).some(c => invKey(c.email) === invKey(a.email)));
+  if (!add.length) return;
+  const contacts = [...(s.contacts || []), ...add.map(a => ({ name: a.name || null, email: a.email }))];
+  must(await sb.from('sites').update({ contacts }).eq('id', site).select());
+  s.contacts = contacts; add.forEach(a => a.kept = true);
+}
+{ const _vd = visitDialog; visitDialog = function (v) { _vd(v); try { invInit(v); } catch (e) { console.error(e); } }; }
+
 function writeUpDialog(v) {
   const docs = mine().filter(d => d.folder_id === 'hse' || /visit/i.test(d.title));
   dialog('Write up the visit', `<p class="muted" style="margin:0">${esc(v.visit_type)}, ${dlong(v.starts_at)}</p><label for="wu-did">What we did: one item per line</label><textarea id="wu-did">${esc((v.did || []).join('\n'))}</textarea><label for="wu-rep">Visit report</label><select id="wu-rep"><option value="">None</option>${docs.map(d => `<option value="${d.id}" ${v.report_document_id === d.id ? 'selected' : ''}>${esc(d.title)}</option>`).join('')}</select><p class="sample">Add actions agreed at this visit in the Action tracker and link them to this visit.</p>`, 'Save and mark done', async () => {

@@ -119,7 +119,9 @@ Deno.serve(async (req) => {
         const { data: v } = await sb.from("visits").select("*").eq("id", id).single();
         if (!v) return json({ error: "Not found" }, 404);
         const cn = await clientName(v.client_id);
-        const to = await clientEmails(v.client_id);
+        // the people chosen for this visit; older visits (no list) go to every client user as before
+        const picked = Array.isArray(v.invitees) ? [...new Set((v.invitees as { email?: string }[]).map(x => String(x?.email ?? "").trim().toLowerCase()).filter(e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e !== String(s.email).toLowerCase()))] : null;
+        const to = picked ?? await clientEmails(v.client_id);
         const method = type === "visit_cancel" ? "CANCEL" : "REQUEST";
         const cal = ics(v, cn, { name: s.name, email: s.email }, [...to, s.email], method);
         const att = [{ filename: "visit.ics", content: btoa(unescape(encodeURIComponent(cal))), content_type: `text/calendar; method=${method}` }];
