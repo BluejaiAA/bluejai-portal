@@ -16,5 +16,7 @@ window.HOWTO = [
   { id: 'actions', t: 'Complete an action', d: 'Mark an action done, with a note or a photo as proof.', len: '0:22', who: 'l2' },
   { id: 'calendar', t: 'Add dates to your calendar', d: 'Visits and due dates in Outlook, Google or your iPhone.', len: '0:19', who: 'l2' },
   { id: 'starter', t: 'Add a new starter', d: 'Directors: invite someone, choose their level, and give them documents to read and sign and training.', len: '0:36', who: 'l3' },
+  { id: 'responders', t: 'Mark first aiders and fire wardens', d: 'Flag first aiders, fire wardens, spill responders and mental health first aiders, with a warning before certificates run out.', len: '0:34', who: 'l2' },
+  { id: 'jobroles', t: 'Set up job roles', d: 'Directors: build a pack of risk assessments and training for each job, then tick it when inviting someone.', len: '0:43', who: 'l3' },
 ];
 window.TRAINING = [];

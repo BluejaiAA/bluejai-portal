@@ -3,7 +3,7 @@ Usage: python3 howto.py <video-id>     Output: /home/claude/video/howto/raw/<id>
 import sys, os, json, time, re, glob
 VID = sys.argv[1]
 LEVEL_OF = {'signin': 'admin', 'documents': 'level1', 'hazard': 'level1', 'accident': 'download', 'check7': 'download', 'inspection': 'download',
-            'toolbox': 'download', 'actions': 'download', 'emergency': 'level1', 'calendar': 'download', 'sites': 'admin', 'phone': 'admin', 'starter': 'admin'}
+            'toolbox': 'download', 'actions': 'download', 'emergency': 'level1', 'calendar': 'download', 'sites': 'admin', 'phone': 'admin', 'starter': 'admin', 'responders': 'admin', 'jobroles': 'admin'}
 LEVEL = LEVEL_OF.get(VID, 'admin' if VID.startswith('adv') or VID.startswith('still_adv') or VID.endswith('_l3') else 'download' if VID.endswith('_l2') else 'level1')
 src = open('/home/claude/bluejai-portal/test/demo.py').read().split('\nimport json\nfrom playwright')[0]
 sys.argv = ['demo.py', LEVEL]
@@ -34,7 +34,7 @@ if VID.startswith('adv') or VID.startswith('still_adv'):
     me = [p_ for p_ in DATA['profiles'] if p_['id'] == ME][0]
     me.update({'role': 'adviser', 'full_name': 'Amie Angell', 'email': 'amie@bluejai.co.uk', 'job_title': 'Adviser'})
 # responder flags and job roles (demo)
-DATA['courses'] += [{'id': 'c3', 'client_id': None, 'name': 'First Aid at Work', 'sort': 3}, {'id': 'c4', 'client_id': None, 'name': 'Fire Marshal', 'sort': 4}]
+DATA['courses'] += [{'id': 'c3', 'client_id': None, 'name': 'First Aid at Work', 'sort': 3}, {'id': 'c4', 'client_id': None, 'name': 'Fire Marshal', 'sort': 4}, {'id': 'c5', 'client_id': None, 'name': 'Spill response', 'sort': 5}]
 DATA['training'] += [{'id': 'tr31', 'client_id': C, 'staff_id': 'st2', 'course_id': 'c3', 'completed_on': _D(-400), 'expires_on': _D(695)},
                      {'id': 'tr32', 'client_id': C, 'staff_id': 'st4', 'course_id': 'c3', 'completed_on': _D(-1050), 'expires_on': _D(45)},
                      {'id': 'tr33', 'client_id': C, 'staff_id': 'st5', 'course_id': 'c4', 'completed_on': _D(-1100), 'expires_on': _D(-10)},
