@@ -1,0 +1,7 @@
+title('How-to', 'Add training you\'ve done', 'Everyone'); W(2800); pg.evaluate('window.__untitle()'); W(500)
+cap(1, 'In the menu, tap <u>My training</u>', 300); click('a.ni[href="#mytraining"]', after=1500)
+cap(2, 'Tap <u>Add training I\'ve done</u>', 300); click('#t-mytr', after=1200)
+cap(3, 'Pick the course, or add a new one', 300); pg.select_option('#tr-c', '__new'); pg.dispatch_event('#tr-c', 'change'); W(400); typ('#tr-cn', 'Abrasive wheels')
+cap(4, 'Add who ran it, the dates and a photo of your certificate', 300); typ('#tr-pv', 'ToolCo Training'); move('#tr-f'); pg.set_input_files('#tr-f', {'name': 'certificate.jpg', 'mimeType': 'image/jpeg', 'buffer': b'\xff\xd8\xff test'}); W(1500)
+cap(5, 'Tap <u>Save</u>. It goes on your company\'s training matrix', 300); click('#g-ok', after=2200)
+cap(0, 'Only you, your managers and Amie can see your certificate', 2800)
