@@ -351,3 +351,19 @@ details.al-box>summary h4::before{content:'▸ ';color:#2b6fd6}details.al-box[op
 .hz-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}.hz-bar .btn{margin-left:auto}
 .hz-pip{width:18px;height:18px;border-radius:50%;border:3px solid #c9d5ea;display:inline-block;margin-right:4px;vertical-align:middle}.hz-pip.on{background:#2DB37A;border-color:#2DB37A}
 .hz-alt{margin-top:10px}.hz-alt summary{cursor:pointer;font-weight:600}.hz-alt ul{margin:8px 0}.hz-alt li{margin:6px 0}
+
+/* responder flags and job roles */
+.rbadge{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;margin:3px 4px 0 0;background:#e7f6ee;color:#17824f;white-space:nowrap}
+.rbadge.soon{background:#fff3dc;color:#9a5b00}.rbadge.over{background:#fde8e6;color:#b42318}.rbadge.none,.rbadge.unset{background:#eef1f6;color:#5b6680}
+.rb-row{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin-top:2px}.rb-row small{font-size:11px;margin-left:2px}
+.cl.needed{background:#fde8e6!important;color:#b42318!important}
+.rp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:2px 12px}
+.note-amber{background:#fff3dc;color:#7a4a00;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.rsp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:8px}
+.rsp-g>small{display:block;font-weight:700;color:#5b6680;margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em;font-size:12px}
+.rsp{border:1px solid var(--line,#e3e8f0);border-left:5px solid #17824f;border-radius:12px;padding:8px 12px;margin-bottom:6px;display:flex;flex-direction:column}
+.rsp.soon{border-left-color:#e3a008}.rsp.over{border-left-color:#b42318}.rsp.none,.rsp.unset{border-left-color:#9aa3b5}
+.rsp span{font-size:13px;color:#5b6680}
+.jr-box{border:1px solid var(--line,#e3e8f0);border-radius:14px;padding:10px 12px;margin:12px 0}.jr-box h4{margin:0 0 4px}
+.jr-matrix{font-size:13px;margin:6px 0 0}
+.jr-card{margin-bottom:12px}

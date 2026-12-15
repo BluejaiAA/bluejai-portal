@@ -199,6 +199,7 @@ function userDialog(u) {
     const pick = allocPicked();
     const { data, err } = await callFn('admin-users', { action: 'invite', email: $('#us-e').value.trim(), full_name: $('#us-n').value.trim(), job_title: $('#us-j').value.trim(), client_id: S.client, access: $('#us-a').value, site_ids: pickSites(), access_expires: $('#us-x').value || null });
     if (err) throw new Error(err);
+    if (typeof jrSave === 'function') { try { await jrSave($('#us-e').value.trim(), $('#us-n').value.trim(), $('#us-j').value.trim(), pickSites()); } catch (e) { console.error(e); } }
     if (data?.user_id && (pick.docs.length || pick.codes.length)) { try { await allocate(data.user_id, $('#us-n').value.trim() || $('#us-e').value.trim(), pick); } catch (e) { toast('Invited, but the to-do list could not be saved: ' + (e.message || e)); await reload(); return; } }
     toast(data?.emailed === false ? 'User added, but the invite email could not be sent. Use "Send password link" to try again.' : (pick.docs.length || pick.codes.length) ? 'Invite and to-do list sent' : 'Invite sent'); await reload();
   });

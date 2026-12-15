@@ -1,0 +1,6 @@
+pg.evaluate("window.__untitle && window.__untitle(); document.getElementById('__cur')?.remove()"); W(300)
+nav('training'); W(1500)
+print('respset buttons', pg.locator('[data-respset]').count(), 'person buttons', pg.locator('[data-person]').count())
+pg.locator('[data-respset]').nth(2).click(); W(600); pg.locator('[data-resp="mhfa"]').check(); pg.click('#g-ok'); W(1500)
+print('toast', pg.evaluate("document.querySelector('#toast').textContent"))
+nav('roles'); W(900); print('l2 roles add btn', pg.locator('#jr-add').count(), 'cards', pg.locator('.jr-card').count())

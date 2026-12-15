@@ -33,6 +33,29 @@ if VID.startswith('test_dir'):
 if VID.startswith('adv') or VID.startswith('still_adv'):
     me = [p_ for p_ in DATA['profiles'] if p_['id'] == ME][0]
     me.update({'role': 'adviser', 'full_name': 'Amie Angell', 'email': 'amie@bluejai.co.uk', 'job_title': 'Adviser'})
+# responder flags and job roles (demo)
+DATA['courses'] += [{'id': 'c3', 'client_id': None, 'name': 'First Aid at Work', 'sort': 3}, {'id': 'c4', 'client_id': None, 'name': 'Fire Marshal', 'sort': 4}]
+DATA['training'] += [{'id': 'tr31', 'client_id': C, 'staff_id': 'st2', 'course_id': 'c3', 'completed_on': _D(-400), 'expires_on': _D(695)},
+                     {'id': 'tr32', 'client_id': C, 'staff_id': 'st4', 'course_id': 'c3', 'completed_on': _D(-1050), 'expires_on': _D(45)},
+                     {'id': 'tr33', 'client_id': C, 'staff_id': 'st5', 'course_id': 'c4', 'completed_on': _D(-1100), 'expires_on': _D(-10)},
+                     {'id': 'tr34', 'client_id': C, 'staff_id': 'st2', 'course_id': 'c4', 'completed_on': _D(-200), 'expires_on': _D(895)}]
+DATA['clients'][0]['responder_courses'] = {'faw': ['c3'], 'efaw': [], 'fire': ['c4'], 'spill': [], 'mhfa': []}
+DATA['job_roles'] = [
+  {'id': 'jr-ele', 'client_id': C, 'name': 'Electrician', 'description': 'Installs and tests on customer sites', 'docs': ['dddddddd-0000-0000-0000-000000000010', 'dddddddd-0000-0000-0000-000000000011', 'dddddddd-0000-0000-0000-000000000012', 'dddddddd-0000-0000-0000-000000000013', 'dddddddd-0000-0000-0000-000000000015', 'dddddddd-0000-0000-0000-000000000016'], 'courses': ['DST'], 'matrix_courses': ['c1', 'c2'], 'status': 'live', 'sort': 1},
+  {'id': 'jr-off', 'client_id': C, 'name': 'Office staff', 'description': 'Office-based work', 'docs': ['dddddddd-0000-0000-0000-000000000014', 'dddddddd-0000-0000-0000-000000000001'], 'courses': [], 'matrix_courses': ['c1'], 'status': 'live', 'sort': 2},
+  {'id': 'jr-drv', 'client_id': C, 'name': 'Van driver', 'description': 'Drives company vans', 'docs': ['dddddddd-0000-0000-0000-000000000021'], 'courses': ['VEH'], 'matrix_courses': [], 'status': 'draft', 'sort': 3}]
+for _s in DATA['staff']:
+    _s['responder'] = {'st2': ['faw', 'fire'], 'st4': ['faw'], 'st5': ['fire'], 'st3': ['spill']}.get(_s['id'], [])
+    _s['job_roles'] = {'st3': ['jr-ele'], 'st4': ['jr-ele'], 'st5': ['jr-ele'], 'st2': ['jr-off'], 'st1': ['jr-off']}.get(_s['id'], [])
+def _responders():
+    out = []
+    for s_ in DATA['staff']:
+        for f in s_.get('responder', []):
+            ids = DATA['clients'][0]['responder_courses'].get(f, [])
+            tr = sorted([t for t in DATA['training'] if t['staff_id'] == s_['id'] and t['course_id'] in ids], key=lambda t: t.get('expires_on') or '9999', reverse=True)
+            t = tr[0] if tr else None; cn = next((c['name'] for c in DATA['courses'] if t and c['id'] == t['course_id']), None)
+            out.append({'staff_id': s_['id'], 'name': s_['name'], 'site_id': s_.get('site_id'), 'job_role': s_.get('job_role'), 'flag': f, 'course': cn, 'expires_on': t and t.get('expires_on'), 'recorded': bool(t)})
+    return out
 import datetime as _dt
 dt_now = lambda: _dt.datetime.now(_dt.UTC).replace(tzinfo=None).isoformat() + 'Z'
 PDF = open('/home/claude/video/howto/sample.pdf', 'rb').read()
@@ -72,6 +95,12 @@ def handle(route, req):
         if b.get('action') == 'list_factors': return route.fulfill(status=200, headers=HDR, body=json.dumps({'ok': True, 'factors': {p_['id']: True for p_ in DATA['profiles']}}))
         return route.fulfill(status=200, headers=HDR, body=json.dumps({'ok': True}))
     if pth == '/functions/v1/notify': return route.fulfill(status=200, headers=HDR, body=json.dumps({'ok': True, 'sent': 1}))
+    if pth == '/rest/v1/rpc/responders': return route.fulfill(status=200, headers=HDR, body=json.dumps(_responders()))
+    if pth == '/rest/v1/rpc/set_responder':
+        b = json.loads(req.post_data or '{}'); [s_.update({'responder': [f for f in b['flags'] if f in ('faw', 'efaw', 'fire', 'spill', 'mhfa')]}) for s_ in DATA['staff'] if s_['id'] == b['s']]
+        return route.fulfill(status=204, headers=HDR, body='')
+    if pth == '/rest/v1/rpc/set_responder_courses':
+        b = json.loads(req.post_data or '{}'); DATA['clients'][0]['responder_courses'] = b['m']; return route.fulfill(status=204, headers=HDR, body='')
     if pth == '/rest/v1/rpc/course_progress':
         return route.fulfill(status=204, headers=HDR, body='')
     if pth == '/rest/v1/rpc/course_complete':
@@ -158,5 +187,5 @@ with sync_playwright() as p:
     ctx.close(); b.close()
 if path: os.replace(path, f'{OUT}/{VID}.webm'); import shutil; shutil.rmtree(f'{OUT}/tmp_{VID}', ignore_errors=True)
 json.dump({'start': start, 'end': end}, open(f'{OUT}/{VID}.json', 'w'))
-[print('REQ', *r) for r in REQLOG if VID.startswith('test_dir') or VID in ('adv_bulk','adv_visitinv','adv_visitaddr')]
+[print('REQ', *r) for r in REQLOG if VID.startswith('test_dir') or VID in ('adv_bulk','adv_visitinv','adv_visitaddr','test_roles_l3','test_roles_l2')]
 print(VID, 'ok', round(end - start, 1), 's', 'ERRORS', errs)
