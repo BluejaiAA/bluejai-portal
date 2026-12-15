@@ -13,15 +13,17 @@ Deno.serve(async (req) => {
   const s = await settings();
   const today = iso(addDays(0));
   const now = new Date(), monday = now.getUTCDay() === 1, first = now.getUTCDate() === 1;
-  const { data: all } = await sb.from("clients").select("id, name, reminder_frequency").eq("active", true).neq("reminder_frequency", "off");
-  // clients due a summary today: weekly ones on Mondays, monthly ones on the 1st
-  const clients = (all ?? []).filter((c) => (c.reminder_frequency === "weekly" && monday) || (c.reminder_frequency === "monthly" && first));
+  const { data: all } = await sb.from("clients").select("id, name, reminder_frequency").eq("active", true);
+  // clients due a summary today: every client on Mondays (the weekly summary to managers and directors),
+  // plus monthly reminder clients on the 1st
+  const clients = (all ?? []).filter((c) => monday || (c.reminder_frequency === "monthly" && first));
   const adviserLines: string[] = [];
   const mine = new Map<string, string[]>();
   const when = (d: string) => d < today ? `was due on ${ukDate(d)} and is <b>overdue</b>` : d === today ? "is due <b>today</b>" : `is due on ${ukDate(d)}`;
 
   for (const c of clients) {
-    const ahead = iso(addDays(c.reminder_frequency === "monthly" ? 31 : 7));
+    const monthly = c.reminder_frequency === "monthly" && first;
+    const ahead = iso(addDays(monthly ? 31 : 7));
     const lines: string[] = [];
     const { data: kd } = await sb.from("key_dates").select("title, due_on").eq("client_id", c.id).eq("reminders", true).gte("due_on", iso(addDays(-30))).lte("due_on", ahead);
     for (const k of kd ?? []) lines.push(`<li><b>${esc(k.title)}</b> ${when(k.due_on)}</li>`);
@@ -40,9 +42,18 @@ Deno.serve(async (req) => {
     for (const a of asks ?? []) lines.push(`<li>${esc(s.name)} needs <b>${esc(a.title)}</b>${a.due_on ? ` by ${ukDate(a.due_on)}` : ""}</li>`);
 
     if (lines.length) {
-      const period = c.reminder_frequency === "monthly" ? "this month" : "this week";
-      await sendEmail(await clientEmails(c.id, false, true), `Health and safety: what's due ${period} at ${c.name}`,
-        layout(`What's due ${period}`, `<p>Here's what is overdue or coming up:</p><ul>${lines.join("")}</ul>`, { text: "Open the portal", url: s.url }), { replyTo: s.email });
+      const period = monthly ? "this month" : "this week";
+      // Mondays: the weekly summary goes to managers and directors (Level 2 and 3) at every client, unless they opted out
+      const leaders = monday ? await leaderEmails(c.id) : [];
+      if (leaders.length) await sendEmail(leaders, `Weekly health and safety summary: ${c.name}`,
+        layout("Your weekly summary", `<p>Here's what is overdue or due in the next 7 days at ${esc(c.name)}:</p><ul>${lines.join("")}</ul><p>Tap below to see your tasks in the portal.</p>`, { text: "Open your tasks", url: `${s.url}/#week` }), { replyTo: s.email });
+      // the client's own reminders (if switched on) still go to everyone else on their chosen day, without doubling up
+      const wanted = c.reminder_frequency === "monthly" ? first : c.reminder_frequency === "weekly" ? monday : false;
+      if (wanted) {
+        const others = (await clientEmails(c.id, false, true)).filter((e) => !leaders.includes(String(e).toLowerCase()));
+        if (others.length) await sendEmail(others, `Health and safety: what's due ${period} at ${c.name}`,
+          layout(`What's due ${period}`, `<p>Here's what is overdue or coming up:</p><ul>${lines.join("")}</ul>`, { text: "Open the portal", url: s.url }), { replyTo: s.email });
+      }
       adviserLines.push(`<h3 style="font-size:15px;margin:16px 0 4px">${esc(c.name)}</h3><ul>${lines.join("")}</ul>`);
     }
   }
@@ -69,3 +80,10 @@ Deno.serve(async (req) => {
   if (adviserLines.length) await sendEmail([s.email], "Portal reminder summaries sent today", layout("Reminder summaries sent to clients today", adviserLines.join("")));
   return json({ ok: true, summaries: adviserLines.length, people: mine.size });
 });
+
+// Level 2 (managers) and Level 3 (directors) who haven't opted out of reminder emails
+async function leaderEmails(clientId: string) {
+  const { data } = await admin().from("profiles").select("email, access, access_expires, email_reminders").eq("client_id", clientId).eq("role", "client").in("access", ["admin", "download"]);
+  const today = new Date(new Date().toDateString());
+  return (data ?? []).filter((p) => (!p.access_expires || new Date(p.access_expires) >= today) && p.email_reminders !== false).map((p) => String(p.email).toLowerCase());
+}

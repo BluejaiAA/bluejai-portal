@@ -154,7 +154,7 @@ def run():
                 pg.evaluate("location.hash='home'"); pg.wait_for_timeout(300)
                 print('F3 banner:', pg.evaluate("!!document.querySelector('#rd-home .rd-banner')"))
                 pg.screenshot(path='/tmp/live_client_home_rd.png')
-                pg.click('#rd-home [data-rdcheck]'); pg.wait_for_timeout(300); pg.screenshot(path='/tmp/live_client_rd_dialog.png')
+                pg.click('#tasks-home [data-tkrd]'); pg.wait_for_timeout(300); pg.screenshot(path='/tmp/live_client_rd_dialog.png')
                 pg.locator('input[name=rd][value=no]').check(force=True); pg.click('#g-ok'); pg.wait_for_timeout(600)
                 # toolbox talk with a signature
                 pg.evaluate("location.hash='toolbox'"); pg.wait_for_timeout(300); pg.click('#tb-new'); pg.wait_for_timeout(300)

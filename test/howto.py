@@ -3,7 +3,7 @@ Usage: python3 howto.py <video-id>     Output: /home/claude/video/howto/raw/<id>
 import sys, os, json, time, re, glob
 VID = sys.argv[1]
 LEVEL_OF = {'signin': 'admin', 'documents': 'level1', 'hazard': 'level1', 'accident': 'download', 'check7': 'download', 'inspection': 'download',
-            'toolbox': 'download', 'actions': 'download', 'emergency': 'level1', 'calendar': 'download', 'sites': 'admin', 'phone': 'admin', 'starter': 'admin', 'responders': 'admin', 'jobroles': 'admin'}
+            'toolbox': 'download', 'actions': 'download', 'emergency': 'level1', 'calendar': 'download', 'sites': 'admin', 'phone': 'admin', 'starter': 'admin', 'responders': 'admin', 'jobroles': 'admin', 'still_home_l3': 'admin', 'still_home_l1': 'level1', 'home': 'admin'}
 LEVEL = LEVEL_OF.get(VID, 'admin' if VID.startswith('adv') or VID.startswith('still_adv') or VID.endswith('_l3') else 'download' if VID.endswith('_l2') else 'level1')
 src = open('/home/claude/bluejai-portal/test/demo.py').read().split('\nimport json\nfrom playwright')[0]
 sys.argv = ['demo.py', LEVEL]
@@ -60,6 +60,9 @@ if VID == 'adv_standard':
     DATA['library'] = DATA.get('library', []) + [{'id': f'std{i}', 'title': d['title'], 'category': 'Standard: ' + ('Policy' if 'policy' in d['title'].lower() else 'Arrangements' if 'Arrangement' in d['title'] else 'Procedures'), 'file_path': f'standard/{i}/x.docx', 'file_name': 'x.docx', 'file_type': 'docx', 'version': '1.0'} for i, d in enumerate(DATA['documents']) if d['folder_id'] == 'pol']
     for d in DATA['documents'][:3]:
         if d['folder_id'] == 'pol': d['kind'] = 'draft'
+if VID == 'home':
+    import datetime as __d
+    for d in DATA['documents'][:3]: d['created_at'] = (__d.datetime.utcnow() - __d.timedelta(days=2)).isoformat() + 'Z'
 import datetime as _dt
 dt_now = lambda: _dt.datetime.now(_dt.UTC).replace(tzinfo=None).isoformat() + 'Z'
 PDF = open('/home/claude/video/howto/sample.pdf', 'rb').read()

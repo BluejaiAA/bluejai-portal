@@ -1,0 +1,8 @@
+title('How-to', 'Your home page', 'Tasks, file health and more'); W(2800); pg.evaluate('window.__untitle()'); W(500)
+cap(1, 'New here? <u>Start here</u> shows three quick steps. It goes once you have done them', 300); nav('home'); W(3200)
+cap(2, '<u>Your tasks</u>: everything overdue or due this week, in one box', 300); pg.evaluate("document.querySelector('#tasks-home').scrollIntoView({block:'start', behavior:'smooth'})"); W(3000)
+cap(3, 'Tap a task to open it, or use its button, like <u>Record check</u>', 3000)
+cap(4, '<u>File health</u> shows how up to date your documents are, and what would raise it', 300); pg.evaluate("document.querySelector('#figs').scrollIntoView({block:'center', behavior:'smooth'})"); W(3400)
+cap(5, 'Documents you have not opened yet are marked <u>New</u>', 300); pg.evaluate("document.querySelector('#ms-card').scrollIntoView({block:'start', behavior:'smooth'})"); W(3000)
+cap(6, 'Tap <u>More</u> for recent updates, who can sign in and HSE news', 300); pg.evaluate("document.querySelector('#more-home').scrollIntoView({block:'center', behavior:'smooth'})"); W(900); click('#more-home summary', after=2400)
+cap(0, 'The menu groups tools under <u>Day to day</u>, <u>People and training</u> and <u>Records</u>', 3200)

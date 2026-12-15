@@ -4,6 +4,7 @@
 window.HOWTO = [
   { id: 'tour', t: 'Full tour of the portal', d: 'A 3-minute tour of everything, at all three access levels, including training courses.', len: '3:21', who: 'l2', sound: true },
   { id: 'signin', t: 'Sign in', d: 'Your email, your password, then the 6-digit code from your authenticator app.', len: '0:22', who: 'all' },
+  { id: 'home', t: 'Your home page', d: 'Start here, your tasks, file health, New documents and the More section.', len: '0:30', who: 'all' },
   { id: 'phone', t: 'Set up sign-in on your phone', d: 'Signing in on the same phone as your authenticator app? No QR code needed.', len: '0:25', who: 'all' },
   { id: 'documents', t: 'Find and open a document', d: 'Browse, filter or search, then read or download it.', len: '0:22', who: 'all' },
   { id: 'hazard', t: 'Report a hazard', d: 'Spotted something that could hurt someone? Tell us in a minute.', len: '0:23', who: 'all' },
