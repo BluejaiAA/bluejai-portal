@@ -41,6 +41,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-va]'
 { const _r = render; render = function () { _r(); vaBanner(); vaButton(); }; }
 // the "View as client" button on a client's home page, for Amie
 function vaButton() {
+  if (S.viewAs) $('#va-open')?.remove();
   if (S.view !== 'home' || S.viewAs || (S.realRole || S.role) !== 'adviser' || !client()) return;
   const g = $('.greet'); if (!g || $('#va-open')) return;
   g.insertAdjacentHTML('beforeend', `<div class="va-open" id="va-open"><span>See what ${esc(client().name)} sees:</span>${Object.entries(LEVEL_NAMES).map(([k, l]) => `<button class="btn sm" data-va="${k}">${l}</button>`).join('')}</div>`);
