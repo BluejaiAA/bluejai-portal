@@ -95,15 +95,18 @@ const START_STEPS = [['doc', 'Open one of your documents', 'Your health and safe
 function renderStart() {
   let c = $('#start-home');
   if (isAdv() || !DB.mysteps) { c?.remove(); return; }
-  const left = START_STEPS.filter(([k]) => !DB.mysteps.has(k));
+  // no documents to open yet? that step doesn't count
+  const steps = START_STEPS.filter(([k]) => k !== 'doc' || mine().some(d => d.folder_id !== 'up'));
+  const left = steps.filter(([k]) => !DB.mysteps.has(k));
   if (!left.length) { c?.remove(); return; }
   if (!c) { c = document.createElement('div'); c.id = 'start-home'; c.className = 'card start-card'; }
   $('.greet').after(c);
-  c.innerHTML = `<h3>Start here</h3><p class="muted">Three quick steps to get to know the portal. ${3 - left.length} of 3 done.</p>
-    <ol class="st-steps">${START_STEPS.map(([k, t, d, go], i) => `<li class="${DB.mysteps.has(k) ? 'done' : ''}"><span class="st-n">${DB.mysteps.has(k) ? '✓' : i + 1}</span><div><b>${t}</b><small>${d}</small></div>${DB.mysteps.has(k) ? '' : `<button class="btn sm" data-stgo="${k}">${k === 'hazard' ? 'Show me' : 'Go'}</button>`}</li>`).join('')}</ol>
-    <a class="more" href="#howto">How-to videos</a>`;
+  c.innerHTML = `<h3>Start here</h3><p class="muted">${steps.length === 3 ? 'Three' : 'Two'} quick steps to get to know the portal. ${steps.length - left.length} of ${steps.length} done.</p>
+    <ol class="st-steps">${steps.map(([k, t, d, go], i) => `<li class="${DB.mysteps.has(k) ? 'done' : ''}"><span class="st-n">${DB.mysteps.has(k) ? '✓' : i + 1}</span><div><b>${t}</b><small>${d}</small></div>${DB.mysteps.has(k) ? '' : `<button class="btn sm" data-stgo="${k}">${k === 'hazard' ? 'Show me' : 'Go'}</button>`}</li>`).join('')}</ol>
+    <div class="st-foot"><a class="more" href="#howto">How-to videos</a><button class="linkbtn" data-sthide>Hide this</button></div>`;
 }
-document.addEventListener('click', e => { const b = e.target.closest('[data-stgo]'); if (!b) return;
+document.addEventListener('click', async e => { if (e.target.closest('[data-sthide]')) { for (const [k] of START_STEPS) await stepDone(k); $('#start-home')?.remove(); return; }
+  const b = e.target.closest('[data-stgo]'); if (!b) return;
   const k = b.dataset.stgo;
   if (k === 'doc') location.hash = 'all';
   if (k === 'tasks') { stepDone('tasks'); $('#tasks-home')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
