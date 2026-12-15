@@ -1,0 +1,7 @@
+title('How-to', 'Your standard H&S management system', 'For Amie'); W(2800); pg.evaluate('window.__untitle()'); W(500)
+cap(1, 'Open a client\'s <u>H&amp;S management system</u> folder', 300); nav('f-pol'); W(2400)
+cap(2, 'Tap <u>Save these as my standard set</u>, tick the generic documents and save', 300); click('[data-stdmake]', after=2400); pg.keyboard.press('Escape'); W(600)
+cap(3, 'Then <u>Add the standard set to clients</u>. Every new client gets it automatically too', 300); click('[data-stdadd]', after=2600); pg.keyboard.press('Escape'); W(600)
+cap(4, 'Copies arrive as drafts. Clients can\'t see them until you publish', 3000)
+cap(5, 'Checked them? Tap <u>Publish all drafts</u> in that client\'s folder', 300); click('[data-pubdrafts]', after=2600)
+cap(0, 'Tap <u>Publish them all</u>. Nobody is emailed', 2600)

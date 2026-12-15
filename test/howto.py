@@ -56,6 +56,10 @@ def _responders():
             t = tr[0] if tr else None; cn = next((c['name'] for c in DATA['courses'] if t and c['id'] == t['course_id']), None)
             out.append({'staff_id': s_['id'], 'name': s_['name'], 'site_id': s_.get('site_id'), 'job_role': s_.get('job_role'), 'flag': f, 'course': cn, 'expires_on': t and t.get('expires_on'), 'recorded': bool(t)})
     return out
+if VID == 'adv_standard':
+    DATA['library'] = DATA.get('library', []) + [{'id': f'std{i}', 'title': d['title'], 'category': 'Standard: ' + ('Policy' if 'policy' in d['title'].lower() else 'Arrangements' if 'Arrangement' in d['title'] else 'Procedures'), 'file_path': f'standard/{i}/x.docx', 'file_name': 'x.docx', 'file_type': 'docx', 'version': '1.0'} for i, d in enumerate(DATA['documents']) if d['folder_id'] == 'pol']
+    for d in DATA['documents'][:3]:
+        if d['folder_id'] == 'pol': d['kind'] = 'draft'
 import datetime as _dt
 dt_now = lambda: _dt.datetime.now(_dt.UTC).replace(tzinfo=None).isoformat() + 'Z'
 PDF = open('/home/claude/video/howto/sample.pdf', 'rb').read()

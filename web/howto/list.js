@@ -18,5 +18,6 @@ window.HOWTO = [
   { id: 'starter', t: 'Add a new starter', d: 'Directors: invite someone, choose their level, and give them documents to read and sign and training.', len: '0:36', who: 'l3' },
   { id: 'responders', t: 'Mark first aiders and fire wardens', d: 'Flag first aiders, fire wardens, spill responders and mental health first aiders, with a warning before certificates run out.', len: '0:34', who: 'l2' },
   { id: 'jobroles', t: 'Set up job roles', d: 'Directors: build a pack of risk assessments and training for each job, then tick it when inviting someone.', len: '0:43', who: 'l3' },
+  { id: 'standard', t: 'Your standard H&S management system', d: 'For Amie: save a standard set, add it to clients as drafts, then publish all drafts in one go.', len: '0:26', who: 'adv' },
 ];
 window.TRAINING = [];

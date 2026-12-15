@@ -26,7 +26,7 @@ async function loadStd() { const r = await sb.from('library').select('*').like('
 document.addEventListener('click', e => { const b = e.target.closest('[data-stdmake],[data-stdadd]'); if (!b) return; e.stopPropagation(); if (b.dataset.stdmake !== undefined) stdMakeDialog(); else stdAddDialog(); }, true);
 
 function stdMakeDialog() {
-  const c = client(), docs = DB.docs.filter(d => d.folder_id === 'pol' && !d.hidden && d.kind !== 'draft' && d.storage_path)
+  const c = client(), docs = DB.docs.filter(d => d.folder_id === 'pol' && d.kind !== 'draft' && d.storage_path)
     .sort((a, b) => (a.ref || a.title).localeCompare(b.ref || b.title, 'en', { numeric: true }));
   if (!docs.length) return toast('Publish the documents in this folder first, then save them as your standard set');
   // a reference code in the title (SA-06, SP-03) wins, then the section it's filed in, then words in the title
@@ -63,7 +63,7 @@ function stdMakeDialog() {
 
 function stdAddDialog() {
   const list = CLIENTS.filter(c => c.active !== false);
-  dialog('Add the standard set to clients', `<p class="muted" style="margin:0">Each client gets a copy of your ${plural(STD.length, 'standard document')} in their H&amp;S management system, published as version 1.0 with a review date in a year. Anything a client already has with the same title is skipped, so it's safe to run again. Clients aren't emailed.</p>
+  dialog('Add the standard set to clients', `<p class="muted" style="margin:0">Each client gets a copy of your ${plural(STD.length, 'standard document')} in their H&amp;S management system as <b>drafts</b>: only you see them until you check them and tap <b>Publish all drafts</b> in that client's folder. Each is version 1.0 with a review date in a year. Anything a client already has with the same title is skipped, so it's safe to run again. Clients aren't emailed.</p>
     <label class="chk" style="margin-top:10px"><input type="checkbox" id="std-all"> <b>All clients</b></label>
     <div class="fold-ticks">${list.map(c => `<label class="chk"><input type="checkbox" data-stdc="${c.id}" ${c.id === S.client ? '' : 'checked'}> ${esc(c.name)}</label>`).join('')}</div>
     <p class="sample" id="std-prog"></p>`, 'Add to ticked clients', async () => {
@@ -93,10 +93,25 @@ async function addStandardTo(clients, onProgress = () => {}) {
       const blob = blobs[x.id], id = uid(), name = x.file_name || safeName(x.title + '.' + (x.file_type || 'docx'));
       const path = `${c.id}/${id}/${name}`;
       const up = await sb.storage.from('documents').upload(path, blob, { upsert: true, contentType: blob.type || undefined }); if (up.error) throw up.error;
-      must(await sb.from('documents').insert({ id, client_id: c.id, site_id: null, folder_id: 'pol', sub_group: stdSection(x), title: x.title, ref: base + String(++n).padStart(2, '0'), version: x.version || '1.0', summary: null, issued_on: iso(todayD()), review_on: iso(addD(365)), kind: 'document', storage_path: path, file_name: name, file_type: x.file_type || extOf(name), size_kb: Math.max(1, Math.round((blob.size || 0) / 1024)), source: 'adviser', uploaded_by: S.me.id }));
+      must(await sb.from('documents').insert({ id, client_id: c.id, site_id: null, folder_id: 'pol', sub_group: stdSection(x), title: x.title, ref: base + String(++n).padStart(2, '0'), version: x.version || '1.0', summary: null, issued_on: iso(todayD()), review_on: iso(addD(365)), kind: 'draft', storage_path: path, file_name: name, file_type: x.file_type || extOf(name), size_kb: Math.max(1, Math.round((blob.size || 0) / 1024)), source: 'adviser', uploaded_by: S.me.id }));
       titles.add(x.title.trim().toLowerCase()); added++;
     }
     try { await sb.from('activity').insert({ client_id: c.id, actor: S.me.id, actor_name: meName(), text: `${meName()} added the standard H&S management system` }); } catch (_) {}
   }
   onProgress(''); return { added, skipped };
 }
+
+// Publish every draft in the H&S management system folder in one go (after checking the standard set for a client)
+{ const _rl2 = renderList;
+  renderList = function () {
+    _rl2();
+    if (!(S.view === 'folder' && S.cat === 'pol' && isAdv() && client())) return;
+    const n = DB.docs.filter(d => d.folder_id === 'pol' && d.kind === 'draft' && !d.hidden).length, bar = $('#list .std-bar');
+    if (n && bar && !bar.querySelector('[data-pubdrafts]')) bar.insertAdjacentHTML('beforeend', `<button class="btn pri" type="button" data-pubdrafts>Publish all ${n} drafts</button>`);
+  }; }
+document.addEventListener('click', e => { const b = e.target.closest('[data-pubdrafts]'); if (!b) return; e.stopPropagation();
+  const ds = DB.docs.filter(d => d.folder_id === 'pol' && d.kind === 'draft' && !d.hidden), c = client();
+  dialog(`Publish ${plural(ds.length, 'draft')}?`, `<p>${esc(c.name)}'s users will see ${ds.length === 1 ? 'this document' : `these ${ds.length} documents`} in their H&amp;S management system straight away. Nobody is emailed.</p><div class="std-list">${ds.slice(0, 200).map(d => `<div class="std-row"><span>${esc(d.title)}</span></div>`).join('')}</div>`, 'Publish them all', async () => {
+    must(await sb.from('documents').update({ kind: 'document' }).in('id', ds.map(d => d.id)));
+    log(`${meName()} published ${plural(ds.length, 'document')} in the H&S management system`); toast(`Published ${plural(ds.length, 'document')}`); await reload();
+  }); }, true);

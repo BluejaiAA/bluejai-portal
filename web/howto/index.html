@@ -45,7 +45,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const PLAY = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/></svg>';
 const cards = l => `<div class="hv-grid">${l.map(v => `<button class="hv-card" data-hv="${v.id}"><span class="hv-th"><img src="${v.id}.jpg" alt="" loading="lazy"><span class="hv-pl">${PLAY}</span><span class="hv-len">${v.len || ''}</span></span><b>${esc(v.t)}</b><small>${esc(v.d)}</small></button>`).join('')}</div>`;
 document.getElementById('g-all').innerHTML = cards(HOWTO.filter(v => v.who === 'all'));
-document.getElementById('g-l2').innerHTML = cards(HOWTO.filter(v => v.who !== 'all'));
+document.getElementById('g-l2').innerHTML = cards(HOWTO.filter(v => v.who !== 'all' && v.who !== 'adv'));
 if (TRAINING.length) { document.getElementById('g-tr').innerHTML = cards(TRAINING); document.getElementById('g-tr-wrap').hidden = false; }
 const m = document.createElement('div'); m.className = 'hv-modal'; m.hidden = true; document.body.append(m);
 const close = () => { m.querySelector('video')?.pause(); m.hidden = true; m.innerHTML = ''; };
