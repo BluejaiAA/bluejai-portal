@@ -448,3 +448,5 @@ details.more-home>summary::before{content:'▸';color:#2b6fd6}details.more-home[
 .va-open{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;font-size:14px;color:#5b6680}
 
 .st-foot{display:flex;justify-content:space-between;align-items:center;gap:10px}
+/* certificate mark on training matrix cells */
+.cl .cdot { display:inline-block; width:7px; height:7px; border-radius:50%; background:currentColor; opacity:.55; margin-left:5px; vertical-align:middle; }

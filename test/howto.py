@@ -3,7 +3,7 @@ Usage: python3 howto.py <video-id>     Output: /home/claude/video/howto/raw/<id>
 import sys, os, json, time, re, glob
 VID = sys.argv[1]
 LEVEL_OF = {'signin': 'admin', 'documents': 'level1', 'hazard': 'level1', 'accident': 'download', 'check7': 'download', 'inspection': 'download',
-            'toolbox': 'download', 'actions': 'download', 'emergency': 'level1', 'calendar': 'download', 'sites': 'admin', 'phone': 'admin', 'starter': 'admin', 'responders': 'admin', 'jobroles': 'admin', 'still_home_l3': 'admin', 'still_home_l1': 'level1', 'home': 'admin', 'test_full_l2': 'download', 'test_full_l1': 'level1', 'test_full_l3': 'admin'}
+            'toolbox': 'download', 'actions': 'download', 'emergency': 'level1', 'calendar': 'download', 'sites': 'admin', 'phone': 'admin', 'starter': 'admin', 'responders': 'admin', 'jobroles': 'admin', 'still_home_l3': 'admin', 'still_home_l1': 'level1', 'home': 'admin', 'test_full_l2': 'download', 'test_full_l1': 'level1', 'test_full_l3': 'admin', 'tp_l1': 'level1', 'tp_l2': 'download', 'thirdparty': 'download', 'thirdparty_l1': 'level1'}
 LEVEL = LEVEL_OF.get(VID, 'admin' if VID.startswith('adv') or VID.startswith('still_adv') or VID.endswith('_l3') else 'download' if VID.endswith('_l2') else 'level1')
 src = open('/home/claude/bluejai-portal/test/demo.py').read().split('\nimport json\nfrom playwright')[0]
 sys.argv = ['demo.py', LEVEL]
@@ -102,6 +102,20 @@ def handle(route, req):
         if b.get('action') == 'list_factors': return route.fulfill(status=200, headers=HDR, body=json.dumps({'ok': True, 'factors': {p_['id']: True for p_ in DATA['profiles']}}))
         return route.fulfill(status=200, headers=HDR, body=json.dumps({'ok': True}))
     if pth == '/functions/v1/notify': return route.fulfill(status=200, headers=HDR, body=json.dumps({'ok': True, 'sent': 1}))
+    if pth == '/rest/v1/rpc/my_staff_id': return route.fulfill(status=200, headers=HDR, body=json.dumps('st-me'))
+    if pth == '/rest/v1/rpc/my_courses': return route.fulfill(status=200, headers=HDR, body=json.dumps([{'id': c_['id'], 'name': c_['name']} for c_ in DATA['courses']]))
+    if pth == '/rest/v1/rpc/my_training':
+        cn = {c_['id']: c_['name'] for c_ in DATA['courses']}
+        return route.fulfill(status=200, headers=HDR, body=json.dumps([{**t, 'course': cn.get(t['course_id'], '?')} for t in DATA['training'] if t['staff_id'] == 'st-me']))
+    if pth == '/rest/v1/rpc/log_training':
+        b = json.loads(req.post_data or '{}'); sid = b['p_staff'] or 'st-me'; cid = b['p_course']
+        if not cid:
+            cid = 'cn-' + str(len(DATA['courses'])); DATA['courses'].append({'id': cid, 'client_id': C, 'name': b['p_course_name'], 'sort': 50})
+        DATA['training'] = [t for t in DATA['training'] if not (t['staff_id'] == sid and t['course_id'] == cid)] + [{'id': 'tl-' + cid + sid, 'client_id': C, 'staff_id': sid, 'course_id': cid, 'completed_on': b['p_completed'], 'expires_on': b['p_expires'], 'provider': b['p_provider'], 'notes': b['p_notes'], 'cert_path': b['p_cert']}]
+        REQLOG.append(('RPC', 'log_training', json.dumps(b)[:300]))
+        return route.fulfill(status=200, headers=HDR, body=json.dumps('tl-' + cid + sid))
+    if pth.startswith('/storage/v1/object/certs/') and m == 'POST': return route.fulfill(status=200, headers=HDR, body=json.dumps({'Key': pth}))
+    if pth.startswith('/storage/v1/object/sign/certs/'): return route.fulfill(status=200, headers=HDR, body=json.dumps({'signedURL': '/object/sign/certs/x.pdf?token=t'}))
     if pth == '/rest/v1/rpc/responders': return route.fulfill(status=200, headers=HDR, body=json.dumps(_responders()))
     if pth == '/rest/v1/rpc/set_responder':
         b = json.loads(req.post_data or '{}'); [s_.update({'responder': [f for f in b['flags'] if f in ('faw', 'efaw', 'fire', 'spill', 'mhfa')]}) for s_ in DATA['staff'] if s_['id'] == b['s']]

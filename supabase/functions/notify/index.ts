@@ -172,6 +172,21 @@ Deno.serve(async (req) => {
             <p>Everything is also on your home page when you sign in.</p>`, { text: "Open the portal", url: s.url }), { replyTo: s.email });
         return json({ ok: true, sent: ok ? 1 : 0 });
       }
+      case "training": {   // training logged by someone at the client -> that client's directors (Level 3)
+        const { data: t } = await sb.from("training").select("*, staff(name), courses(name)").eq("id", id).single();
+        if (!t || !allowed(t.client_id)) return json({ error: "Not found" }, 404);
+        const { data: ds } = await sb.from("profiles").select("email, access_expires").eq("client_id", t.client_id).eq("role", "client").eq("access", "admin");
+        const today = new Date(new Date().toDateString());
+        const to = (ds ?? []).filter((p) => (!p.access_expires || new Date(p.access_expires) >= today) && p.email && String(p.email).toLowerCase() !== String(me.email).toLowerCase()).map((p) => String(p.email));
+        if (!to.length) return json({ ok: true, sent: 0 });
+        const cn = await clientName(t.client_id);
+        const who = (t as any).staff?.name ?? "Someone", course = (t as any).courses?.name ?? "Training";
+        await sendEmail(to, `Training added to the matrix: ${who}, ${course}`,
+          layout("Training added to your matrix", `<p>${esc(me.full_name || me.email)} has added training to the ${esc(cn)} training matrix:</p>
+            <p style="background:#f4f7fb;padding:12px 14px;border-radius:10px"><b>${esc(who)}</b>: ${esc(course)}<br>${t.provider ? `<b>Provider:</b> ${esc(t.provider)}<br>` : ""}${t.completed_on ? `<b>Completed:</b> ${ukDate(t.completed_on)}<br>` : ""}${t.expires_on ? `<b>Runs out:</b> ${ukDate(t.expires_on)}<br>` : ""}<b>Certificate:</b> ${t.cert_path ? "uploaded" : "not uploaded"}${t.notes ? `<br><b>Notes:</b> ${esc(t.notes)}` : ""}</p>`,
+            { text: "Open the training matrix", url: `${s.url}/#training` }), { replyTo: me.email || s.email });
+        return json({ ok: true, sent: to.length });
+      }
       case "contractor_link": {   // ask a contractor for their paperwork
         const { data: c } = await sb.from("contractors").select("*").eq("id", id).single();
         if (!c || !allowed(c.client_id) || !c.email) return json({ error: "No email for this contractor" }, 400);
