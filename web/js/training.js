@@ -82,6 +82,24 @@ async function renderCourses() {
   if (isAdv()) wireAlloc();
 }
 
+// ----- Core courses (tier "core" in course.bluejai.json) go on every client automatically:
+// a new client gets them when it is created, and a newly uploaded core course is switched on for every client.
+async function coreCourseCodes() {
+  const all = await allCourseCodes();
+  const cs = await Promise.all(all.map(c => courseJson(c).catch(() => null)));
+  return cs.filter(c => c && String(c.tier || '').toLowerCase() === 'core').map(c => c.code);
+}
+async function addCoursesToClients(codes, clientIds) {
+  let q = sb.from('clients').select('id,courses'); if (clientIds) q = q.in('id', clientIds);
+  const rows = must(await q); let n = 0;
+  for (const r of rows) {
+    const cur = r.courses || [], nc = [...new Set([...cur, ...codes])];
+    if (nc.length === cur.length) continue;
+    must(await sb.from('clients').update({ courses: nc }).eq('id', r.id)); n++;
+  }
+  return n;
+}
+
 // ----- Amie: choose which courses this client has, and upload course files
 async function allocBox(codes) {
   const all = await allCourseCodes();
@@ -115,6 +133,10 @@ function wireAlloc() {
         must(await sb.storage.from('courses').upload(`${code}/${name}`, f, { upsert: true, contentType: f.type || undefined })); n++;
       }
       delete CRS.json[code]; CRS.all = null; m.textContent = `Uploaded ${plural(n, 'file')} to ${code}.`; toast('Course files uploaded');
+      if (fs.some(f => /\.json$/i.test(f.name))) {
+        try { const cj = await courseJson(code); if (String(cj.tier || '').toLowerCase() === 'core') { const k = await addCoursesToClients([code]); m.textContent += ` It's a core course, so it's switched on for every client${k ? ` (${plural(k, 'client')} updated)` : ''}.`; } }
+        catch (e) { m.textContent += ` Couldn't switch it on for every client: ${e.message || e}`; }
+      }
     } catch (e) { m.textContent = `Stopped after ${plural(n, 'file')}: ${e.message || e}`; }
     u.disabled = false;
   };
