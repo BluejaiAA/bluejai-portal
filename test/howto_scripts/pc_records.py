@@ -1,0 +1,8 @@
+exec(open('howto_scripts/pc_common.py').read())
+title('How-to', 'Pre-use check records', 'Managers and directors'); W(2800); pg.evaluate('window.__untitle()'); W(500)
+pg.evaluate(PC_SETUP); nav('prechecks'); W(1200)
+move('.pcm .st'); cap(1, 'See every machine at a glance: checked, not checked or failed', 2800)
+cap(2, 'Open <u>Check records</u>', 300); click('[data-pct="records"]', after=1000)
+cap(3, 'Tap a check to see the answers, notes and photos', 300); click('[data-pcc] >> nth=0', after=2200); pg.keyboard.press('Escape'); W(600)
+move('#pf-pdf'); cap(4, 'Filter, then download a PDF or spreadsheet for auditors and insurers', 3000)
+cap(5, 'Operators\' ideas appear under <u>Suggestions</u>, ready to add', 300); click('[data-pct="sugg"]', after=2400)
