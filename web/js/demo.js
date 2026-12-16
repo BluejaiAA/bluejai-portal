@@ -124,11 +124,20 @@ async function buildDemo(prog = () => {}) {
     { client_id: c.id, site_id: fac.id, title: 'Two-person lift sign at goods in', owner: 'Rhys Evans', due_on: demoD(-60), source: 'Accident', priority: 'Medium', status: 'done', done_at: new Date(Date.now() - 55 * 864e5).toISOString() },
     { client_id: c.id, site_id: sho.id, title: 'Replace the curling entrance mat', owner: 'Lowri Davies', due_on: demoD(-18), source: 'Hazard report', priority: 'Low', status: 'done', done_at: new Date(Date.now() - 17 * 864e5).toISOString() }]);
 
+  await demoRest(c, fac, sho, war, P, prog);
+  prog('');
+  return { client: c, docs: res.added };
+}
+
+
+// second half, kept separate so it can be re-run for a half-built demo
+async function demoRest(c, fac, sho, war, P, prog = () => {}) {
+  const ins = async (t, rows, one) => { const r = must(await sb.from(t).insert(rows).select()); return one ? r[0] : r; };
   prog('Visits, toolbox talks and key dates');
   const at = (n, h) => { const d = addD(n); d.setHours(h, 0, 0, 0); return d.toISOString(); };
   await ins('visits', [
-    { client_id: c.id, site_id: fac.id, visit_type: 'Safety MOT', starts_at: at(-30, 9), ends_at: at(-30, 13), location: 'Treforest factory', status: 'done', did: ['Walk-round of the factory and warehouse', 'Reviewed accident book', 'Toolbox talk on manual handling'] },
-    { client_id: c.id, site_id: war.id, visit_type: 'Safety MOT', starts_at: at(14, 9), ends_at: at(14, 12), location: 'Bridgend warehouse', status: 'planned', agenda: [{ item: 'Racking and pedestrian routes', who: 'Owen' }, { item: 'Forklift training records', who: 'Siân' }] }]);
+    { client_id: c.id, site_id: fac.id, visit_type: 'Safety MOT', starts_at: at(-30, 9), ends_at: at(-30, 13), location: 'Treforest factory', status: 'done', agenda: [{ item: 'Walk-round of the factory and warehouse', who: 'Siân' }], did: ['Walk-round of the factory and warehouse', 'Reviewed accident book', 'Toolbox talk on manual handling'] },
+    { client_id: c.id, site_id: war.id, visit_type: 'Safety MOT', starts_at: at(14, 9), ends_at: at(14, 12), location: 'Bridgend warehouse', status: 'planned', did: [], agenda: [{ item: 'Racking and pedestrian routes', who: 'Owen' }, { item: 'Forklift training records', who: 'Siân' }] }]);
   const tk = await ins('toolbox_talks', { client_id: c.id, site_id: fac.id, title: 'Machinery guarding and interlocks', given_on: demoD(-6), given_by: 'Rhys Evans', notes: 'After the saw 2 interlock fault. Never bridge an interlock; report it and isolate the machine.' }, true);
   await ins('toolbox_attendees', ['Dylan Price', 'Kieran Jones', 'Tomasz Nowak'].map(n => ({ talk_id: tk.id, staff_id: P[n], name: n, signed_at: new Date(Date.now() - 6 * 864e5).toISOString() })));
   await ins('key_dates', [
@@ -151,10 +160,7 @@ async function buildDemo(prog = () => {}) {
   await addDemoRAs(c, prog);
   try { await sb.from('requests').insert({ client_id: c.id, created_by: S.me.id, about: 'Advice', message: 'Can you look at our forklift training records before the next visit? (demo request)' }); } catch (_) {}
   try { await sb.from('activity').insert({ client_id: c.id, actor: S.me.id, actor_name: meName(), text: 'Demo client set up' }); } catch (_) {}
-  prog('');
-  return { client: c, docs: res.added };
 }
-
 
 // sample risk assessments (PDFs in /demo, made by tools/demo_ras.py) into the demo client's folders
 async function addDemoRAs(c, prog = () => {}) {
