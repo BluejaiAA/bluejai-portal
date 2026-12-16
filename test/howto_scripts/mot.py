@@ -1,0 +1,7 @@
+title('How-to', 'Your Safety MOT report', 'For directors'); W(2800); nav('mot'); pg.evaluate('window.__untitle()'); W(900)
+cap(1, 'Open <u>Safety MOT</u> in the menu to see your score and how the actions are going', 3200)
+move('.mot-sent .calbtns .btn.pri'); cap(2, 'Tap <u>Open the report</u> to read or download it', 2400)
+cap(3, 'If an action has nobody responsible, tap <u>Choose</u>', 300); click('.mot-un [data-aedit]', after=1300)
+cap(4, 'Tick one or more people. Not listed? Add them by name and email', 300); click('#rp-box label:has-text("Penny Watts")', after=1800)
+cap(5, 'Tap <u>Save</u> and they\'re emailed straight away', 300); click('#g-ok', after=2400)
+cap(6, 'Everything is on your <u>Action tracker</u>, where it gets marked done', 300); click('.mot-sent a[href="#actions"]', after=3000)

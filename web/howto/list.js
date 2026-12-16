@@ -5,6 +5,8 @@ window.HOWTO = [
   { id: 'tour', t: 'Full tour of the portal', d: 'A 3-minute tour of everything, at all three access levels, including training courses.', len: '3:21', who: 'l2', sound: true },
   { id: 'signin', t: 'Sign in', d: 'Your email, your password, then the 6-digit code from your authenticator app.', len: '0:22', who: 'all' },
   { id: 'adv_viewas', t: 'All clients and View as client', d: 'Your overview of every client, and seeing the portal as a Level 1, 2 or 3 user.', len: '0:33', who: 'adv' },
+  { id: 'adv_mot', t: 'Carry out a Safety MOT', d: 'Start the audit in a client\'s file, give out the actions, then send the report.', len: '0:58', who: 'adv' },
+  { id: 'mot', t: 'Your Safety MOT report', d: 'Directors: see your score, open the report and choose who does each action.', len: '0:25', who: 'l3' },
   { id: 'thirdparty_l1', t: 'Add training you\'ve done', d: 'Log a course run by another provider, with a photo of your certificate, under My training.', len: '0:24', who: 'all' },
   { id: 'thirdparty', t: 'Add training done elsewhere', d: 'Log third-party training for anyone on the matrix, with the provider, dates and certificate.', len: '0:27', who: 'l2' },
   { id: 'home', t: 'Your home page', d: 'Start here, your tasks, file health, New documents and the More section.', len: '0:30', who: 'all' },

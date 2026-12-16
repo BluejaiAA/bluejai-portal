@@ -3,7 +3,7 @@ Usage: python3 howto.py <video-id>     Output: /home/claude/video/howto/raw/<id>
 import sys, os, json, time, re, glob
 VID = sys.argv[1]
 LEVEL_OF = {'signin': 'admin', 'documents': 'level1', 'hazard': 'level1', 'accident': 'download', 'check7': 'download', 'inspection': 'download',
-            'toolbox': 'download', 'actions': 'download', 'emergency': 'level1', 'calendar': 'download', 'sites': 'admin', 'phone': 'admin', 'starter': 'admin', 'responders': 'admin', 'jobroles': 'admin', 'still_home_l3': 'admin', 'still_home_l1': 'level1', 'home': 'admin', 'test_full_l2': 'download', 'test_full_l1': 'level1', 'test_full_l3': 'admin', 'tp_l1': 'level1', 'tp_l2': 'download', 'thirdparty': 'download', 'thirdparty_l1': 'level1'}
+            'toolbox': 'download', 'actions': 'download', 'emergency': 'level1', 'calendar': 'download', 'sites': 'admin', 'phone': 'admin', 'starter': 'admin', 'responders': 'admin', 'jobroles': 'admin', 'still_home_l3': 'admin', 'still_home_l1': 'level1', 'home': 'admin', 'test_full_l2': 'download', 'test_full_l1': 'level1', 'test_full_l3': 'admin', 'tp_l1': 'level1', 'tp_l2': 'download', 'thirdparty': 'download', 'mot': 'admin', 'thirdparty_l1': 'level1'}
 LEVEL = LEVEL_OF.get(VID, 'admin' if VID.startswith('adv') or VID.startswith('still_adv') or VID.endswith('_l3') else 'download' if VID.endswith('_l2') else 'level1')
 src = open('/home/claude/bluejai-portal/test/demo.py').read().split('\nimport json\nfrom playwright')[0]
 sys.argv = ['demo.py', LEVEL]
@@ -79,8 +79,31 @@ def cfile(code, name):
 CT = {'mp4': 'video/mp4', 'jpg': 'image/jpeg', 'json': 'application/json'}
 CERT = [1040]
 REQLOG = []
+# Safety MOT: the question set is private, so give its path in MOT_QUESTIONS to record these two
+DATA['safety_mots'], DATA['mot_setup'] = [], []
+if VID in ('adv_mot', 'mot'):
+    import uuid as _u
+    _q = json.load(open(os.environ['MOT_QUESTIONS'])); DATA['mot_setup'] = [{'id': 1, 'sections': _q['sections'], 'settings': _q['settings']}] if VID == 'adv_mot' else []
+    if VID == 'adv_mot': DATA['profiles'].append({'id': '00000000-0000-0000-0000-0000000000c4', 'email': 'mark@markswithsparks.example', 'full_name': 'Mark Sparks', 'job_title': 'Managing director', 'role': 'client', 'client_id': C, 'access': 'admin', 'site_ids': None, 'access_expires': None})
+    if VID == 'mot':
+        _S1 = g['S1']; DATA['documents'].append({**DATA['documents'][0], 'id': 'dddddddd-0000-0000-0000-0000000000aa', 'folder_id': 'hse', 'title': 'Safety MOT report', 'ref': 'MWS-MOT-01', 'sub_group': None, 'review_on': None, 'storage_path': 'x.pdf'})
+        DATA['safety_mots'] = [{'id': 'm1', 'client_id': C, 'site_id': _S1, 'visit_id': None, 'status': 'sent', 'mot_date': _D(-1), 'ref': 'MWS-MOT-01', 'answered': 146, 'score': 88, 'document_id': 'dddddddd-0000-0000-0000-0000000000aa', 'sent_at': _D(0) + 'T09:00:00Z', 'emailed_at': None, 'rev': 9, 'updated_at': _D(0) + 'T09:00:00Z'}]
+        for _i, (_t, _o, _s) in enumerate([('Review, sign and date the health and safety policy statement', 'Mark Sparks', 'done'), ('Introduce a recorded workplace inspection programme', 'Penny Watts', 'open'), ('Set up a training matrix with refresher dates', None, 'open'), ('Improve housekeeping standards', None, 'open')]):
+            DATA['actions'].append({'id': f'ma{_i}', 'client_id': C, 'site_id': _S1, 'visit_id': None, 'mot_id': 'm1', 'title': _t, 'owner': _o, 'assignees': [{'t': 's', 'id': 'x', 'name': _o, 'email': None}] if _o else [], 'due_on': _D(60), 'priority': 'Medium', 'source': 'Safety MOT', 'status': _s})
+def _mot(route, req, pth, m):
+    J = lambda o: route.fulfill(status=200, headers=HDR, body=json.dumps(o))
+    if pth.startswith('/storage/v1/object/mot/') and m == 'POST': return J({'Key': pth}) or True
+    if pth == '/rest/v1/rpc/send_safety_mot':
+        b = json.loads(req.post_data); x = DATA['safety_mots'][0]; did = b['doc']['id']
+        DATA['documents'].append({**DATA['documents'][0], **b['doc'], 'folder_id': 'hse', 'site_id': x['site_id'], 'ref': x['ref'], 'sub_group': None, 'review_on': None})
+        for a in b['acts']: DATA['actions'].append({**a, 'id': str(_u.uuid4()), 'client_id': C, 'site_id': x['site_id'], 'visit_id': None, 'mot_id': x['id'], 'status': 'open', 'owner': a['owner'] or None})
+        x.update(status='sent', sent_at=dt_now(), emailed_at=dt_now(), document_id=did); return J(did) or True
+    if pth == '/rest/v1/safety_mots' and m == 'POST':
+        r = {'id': str(_u.uuid4()), 'status': 'draft', 'rev': 1, 'answered': 0, 'score': None, 'document_id': None, 'sent_at': None, 'emailed_at': None, 'updated_at': dt_now(), **json.loads(req.post_data)}; DATA['safety_mots'].append(r); return J(r) or True
+    return False
 def handle(route, req):
     url, m = req.url, req.method
+    if _mot(route, req, re.sub(r'^https://mock\.supabase\.co', '', url).split('?')[0], m): return
     path = re.sub(r'^https://mock\.supabase\.co', '', url)
     pth = path.split('?')[0]
     if pth.startswith('/storage/v1/object/list/courses'):
@@ -101,7 +124,7 @@ def handle(route, req):
         if b.get('action') == 'invite': return route.fulfill(status=200, headers=HDR, body=json.dumps({'ok': True, 'user_id': '00000000-0000-0000-0000-0000000000e9', 'emailed': True}))
         if b.get('action') == 'list_factors': return route.fulfill(status=200, headers=HDR, body=json.dumps({'ok': True, 'factors': {p_['id']: True for p_ in DATA['profiles']}}))
         return route.fulfill(status=200, headers=HDR, body=json.dumps({'ok': True}))
-    if pth == '/functions/v1/notify': return route.fulfill(status=200, headers=HDR, body=json.dumps({'ok': True, 'sent': 1}))
+    if pth == '/functions/v1/notify': return route.fulfill(status=200, headers=HDR, body=json.dumps({'ok': True, 'sent': 2 if VID == 'adv_mot' else 1}))
     if pth == '/rest/v1/rpc/my_staff_id': return route.fulfill(status=200, headers=HDR, body=json.dumps('st-me'))
     if pth == '/rest/v1/rpc/my_courses': return route.fulfill(status=200, headers=HDR, body=json.dumps([{'id': c_['id'], 'name': c_['name']} for c_ in DATA['courses']]))
     if pth == '/rest/v1/rpc/my_training':

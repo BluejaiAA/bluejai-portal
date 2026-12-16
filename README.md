@@ -12,6 +12,8 @@ Secure online health and safety files for Bluejai Safety Solutions clients, at *
 | `supabase/upgrade-1.sql` | Adds inspections, the equipment register, emergency information, incident references and action priorities. Run after `schema.sql`. Safe to run again. |
 | `supabase/upgrade-2.sql` | Adds photos on reports, hazard reports, proof when actions are done, and inspection checklists. Run after `upgrade-1.sql`. Safe to run again. |
 | `supabase/upgrade-3.sql` | Adds manual handling, COSHH and HAVS sub-folders, folders switched on per client, and the template library. Run after `upgrade-2.sql`. Safe to run again. |
+| `supabase/upgrade-19.sql` | Adds the Safety MOT to every client file: private drafts, the question set, photos, and sending the report and actions in one step. Safe to run again. |
+| `web/mot/` | The page for putting H&S MOT on a phone's home screen with its own icon. |
 | `supabase/setup-amie.sql` | Makes Amie the adviser and adds 1st Choice with its Cardiff and Yeovil sites. |
 | `supabase/reminders-schedule.sql` | Schedules the daily reminder emails. |
 | `supabase/functions/` | Server functions: user invites, emails, reminders, staff sign links and HSE news. |

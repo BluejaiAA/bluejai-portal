@@ -218,6 +218,7 @@ function motSentList(l) {
       <div class="calbtns">${m.document_id ? `<button class="btn pri" type="button" data-id="${m.document_id}">Open the report</button>` : ''}<a class="btn" href="#actions">Action tracker</a>${isAdv() ? `<button class="btn" type="button" data-mresend="${m.id}">${m.emailed_at ? 'Send the emails again' : 'Send the emails'}</button>` : ''}</div></div>`; }).join('');
 }
 function renderMotAudit(Y, B) {
+  document.body.style.setProperty('--mh', $('header.top').offsetHeight + 'px');
   const m = MV.m, st = motStats(m), [rt, k] = motRating(st.score);
   $('#tl-title').textContent = client()?.name || 'Safety MOT'; $('#tl-desc').textContent = `Safety MOT, ${fmtS(m.mot_date)}${m.site_id ? ', ' + siteName(m.site_id) : ''}. Draft: only you can see it.`;
   B.innerHTML = `<span id="mot-state" role="status" class="mot-state">${esc(MV.state)}</span><button class="btn" type="button" data-mot="close">All Safety MOTs</button>`; motState(MV.state);
