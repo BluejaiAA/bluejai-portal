@@ -245,6 +245,13 @@ async function pcLabelPng(e) {
 }
 
 // ---------- records ----------
+// pack years run from the date checks were switched on for the client
+function pcYears() {
+  const since = client()?.checks_since; if (!since) return '';
+  const out = [], s0 = new Date(since + 'T00:00:00'), now = new Date();
+  for (let y = 0; y < 30; y++) { const a = new Date(s0); a.setFullYear(s0.getFullYear() + y); if (a > now) break; const z = new Date(a); z.setFullYear(a.getFullYear() + 1); z.setDate(z.getDate() - 1); out.push([iso(a), iso(z), y + 1, z < now]); }
+  return `<div class="pc-years"><b>Yearly packs</b> <span class="muted">from ${dShort(since)}, when checks were switched on</span><div class="chips">${out.reverse().map(([a, z, n, done]) => `<button class="chip" data-pcy="${a}|${z}" aria-pressed="${PC.f.from === a && PC.f.to === z}">Year ${n}: ${dShort(a)} to ${dShort(z)}${done ? '' : ' (so far)'}</button>`).join('')}</div></div>`;
+}
 function pcFiltered() {
   const f = PC.f, from = f.from ? new Date(f.from) : null, to = f.to ? new Date(f.to + 'T23:59:59') : null, ok = new Set(machines().map(e => e.id));
   return PC.checks.filter(c => ok.has(c.equipment_id) && (!f.m || c.equipment_id === f.m) && (!from || new Date(c.checked_at) >= from) && (!to || new Date(c.checked_at) <= to) && (!f.fails || c.result === 'fail'));
@@ -254,11 +261,13 @@ function pcRecords() {
   Y.innerHTML = `<div class="pc-flt"><label>Machine<select id="pf-m"><option value="">All machines</option>${machines().map(e => `<option value="${e.id}" ${f.m === e.id ? 'selected' : ''}>${esc(e.name)}</option>`).join('')}</select></label>
     <label>From<input type="date" id="pf-a" value="${f.from}"></label><label>To<input type="date" id="pf-b" value="${f.to}"></label><label class="chk"><input type="checkbox" id="pf-f" ${f.fails ? 'checked' : ''}> Fails only</label>
     <span class="calbtns"><button class="pill-btn" id="pf-y">Last 12 months</button><button class="btn" id="pf-pdf">Download PDF</button><button class="btn" id="pf-xl">Download spreadsheet</button></span></div>
-    <p class="sample">${plural(rows.length, 'check')}. Records are kept for 2 years and photos for 12 months, so download a yearly copy to keep.</p>
+    ${pcYears()}
+    <p class="sample">${plural(rows.length, 'check')}. Records are kept for 2 years. Photos are deleted 30 days after each pack year ends, so download each yearly pack to keep.</p>
     ${rows.length ? `<div class="scroll"><table class="tbl"><tr><th>When</th><th>Machine</th><th>Shift</th><th>Checked by</th><th>Result</th></tr>${rows.slice(0, 300).map(c => `<tr class="click" data-pcc="${c.id}"><td>${dShort(c.checked_at)} ${tShort(c.checked_at)}</td><td>${esc(mn(c.equipment_id))}</td><td>${esc(c.shift_name)}</td><td>${esc(c.user_name)}</td><td><span class="st ${c.result === 'pass' ? 'ok' : 'over'}">${c.result === 'pass' ? 'Pass' : 'Fail'}</span></td></tr>`).join('')}</table></div>` : '<div class="sample">No checks match.</div>'}`;
   const set = () => { f.m = $('#pf-m').value; f.from = $('#pf-a').value; f.to = $('#pf-b').value; f.fails = $('#pf-f').checked; pcRecords(); };
   ['#pf-m', '#pf-a', '#pf-b', '#pf-f'].forEach(k => $(k).onchange = set);
   $('#pf-y').onclick = () => { const d = new Date(); f.to = iso(d); d.setFullYear(d.getFullYear() - 1); f.from = iso(d); pcRecords(); };
+  $$('[data-pcy]').forEach(b => b.onclick = () => { const [a, z] = b.dataset.pcy.split('|'); f.from = a; f.to = z; f.m = ''; f.fails = false; pcRecords(); });
   $('#pf-pdf').onclick = () => pcPdf(rows); $('#pf-xl').onclick = () => pcXlsx(rows);
   $$('[data-pcc]').forEach(r => r.onclick = () => pcCheckView(PC.checks.find(c => c.id === r.dataset.pcc)));
 }

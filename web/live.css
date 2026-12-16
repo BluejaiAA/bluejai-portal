@@ -523,3 +523,4 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f4f7fb; }
 .mc-fail label { display: block; font-weight: 700; font-size: 15px; margin: 10px 0 4px; }
 .mc-fail textarea { width: 100%; box-sizing: border-box; min-height: 72px; font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 10px; border: 1px solid #c9d1df; }
 .mc-fail input[type=file] { width: 100%; box-sizing: border-box; font-size: 15px; }
+.pc-years { margin: 6px 0 10px; } .pc-years .chips { margin-top: 6px; }
