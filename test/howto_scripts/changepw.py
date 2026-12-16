@@ -1,0 +1,6 @@
+title('How-to', 'Change your password', 'Everyone'); W(2800); pg.evaluate('window.__untitle()'); W(500)
+cap(1, 'Tap your name at the top to open <u>Your account</u>', 300); click('#me-btn', after=1200)
+cap(2, 'Tap <u>Change password</u>', 300); click('#me-pw', after=1200)
+cap(3, 'Type your new password twice: at least 10 characters', 300); typ('#cp-1', 'NewPassword2027'); typ('#cp-2', 'NewPassword2027'); W(900)
+cap(4, 'Add the 6-digit code from your authenticator app', 300); typ('#cp-c', '123456'); W(900)
+cap(5, 'Tap <u>Change password</u>. You stay signed in here; other devices are signed out', 300); click('#g-ok', after=2600)

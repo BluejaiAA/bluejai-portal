@@ -9,6 +9,8 @@ window.HOWTO = [
   { id: 'mot', t: 'Your Safety MOT report', d: 'Directors: see your score, open the report and choose who does each action.', len: '0:25', who: 'l3' },
   { id: 'thirdparty_l1', t: 'Add training you\'ve done', d: 'Log a course run by another provider, with a photo of your certificate, under My training.', len: '0:24', who: 'all' },
   { id: 'thirdparty', t: 'Add training done elsewhere', d: 'Log third-party training for anyone on the matrix, with the provider, dates and certificate.', len: '0:27', who: 'l2' },
+  { id: 'adv_visits', t: 'Upcoming visits and visit times', d: 'See every upcoming visit, and how the portal catches a finish time before the start.', len: '0:26', who: 'adv' },
+  { id: 'changepw', t: 'Change your password', d: 'Change your password from Your account, with your authenticator code.', len: '0:21', who: 'all' },
   { id: 'home', t: 'Your home page', d: 'Start here, your tasks, file health, New documents and the More section.', len: '0:30', who: 'all' },
   { id: 'phone', t: 'Set up sign-in on your phone', d: 'Signing in on the same phone as your authenticator app? No QR code needed.', len: '0:25', who: 'all' },
   { id: 'documents', t: 'Find and open a document', d: 'Browse, filter or search, then read or download it.', len: '0:22', who: 'all' },

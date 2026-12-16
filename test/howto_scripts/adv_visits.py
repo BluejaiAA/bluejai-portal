@@ -1,0 +1,11 @@
+title('How-to', 'Upcoming visits and visit times', 'For Amie'); W(2800); pg.evaluate('window.__untitle()'); W(500)
+pg.evaluate("""(() => { const s = ALLSITES[0]?.id || null; const mk = (d, st, en, t, extra={}) => { const a = addD(d); a.setHours(st,0,0,0); const b = addD(d); b.setHours(en,0,0,0); return {id:'tv'+d, client_id:S.client, site_id:s, visit_type:t, starts_at:a.toISOString(), ends_at:b.toISOString(), location:'Unit 2, Swansea Enterprise Park', status:'planned', agenda:[{item:'Walk-round'}], ...extra}; };
+  DB.visits.push(mk(20, 9, 12, 'Safety MOT'), mk(35, 10, 14, 'Fire safety walk-round'), mk(50, 9, 11, 'Toolbox talk', {status:'cancelled'})); })()""")
+nav('visits'); W(1500)
+cap(1, 'Visits now lists <u>every</u> upcoming visit under the next one', 300); pg.locator('#uv-card').scroll_into_view_if_needed(); W(2600)
+move('#uv .uvr.cx'); cap(2, 'Cancelled visits stay in the list, marked Cancelled', 2400)
+cap(3, "Pick a site at the top to see just that site's visits. Tap <u>Edit</u> to change one", 300); click('#uv [data-vedit]', after=1200)
+cap(4, 'Typed the finish time wrong?', 300); pg.fill('#sv-st', '13:00'); W(400); typ('#sv-en', '0230'); pg.dispatch_event('#sv-en', 'change'); W(600)
+move('#sv-en-err'); cap(5, "The portal spots it and suggests the right time. Nothing saves or sends until it's fixed", 3200)
+pg.fill('#sv-en', '14:30'); pg.dispatch_event('#sv-en', 'change'); W(800)
+cap(0, 'Fixed. Now it can be saved and the invite sent', 2400)
