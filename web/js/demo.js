@@ -148,20 +148,51 @@ async function buildDemo(prog = () => {}) {
     { client_id: c.id, site_id: null, role: 'Health and safety adviser', name: 'Amie Angell (Bluejai)', sort: 2 },
     { client_id: c.id, site_id: war.id, role: 'Warehouse lead', name: 'Owen Phillips', phone: '01656 000 002', sort: 3 }]);
 
+  await addDemoRAs(c, prog);
   try { await sb.from('requests').insert({ client_id: c.id, created_by: S.me.id, about: 'Advice', message: 'Can you look at our forklift training records before the next visit? (demo request)' }); } catch (_) {}
   try { await sb.from('activity').insert({ client_id: c.id, actor: S.me.id, actor_name: meName(), text: 'Demo client set up' }); } catch (_) {}
   prog('');
   return { client: c, docs: res.added };
 }
 
+
+// sample risk assessments (PDFs in /demo, made by tools/demo_ras.py) into the demo client's folders
+async function addDemoRAs(c, prog = () => {}) {
+  const meta = await fetch('/demo/ras.json?v=1').then(r => r.json());
+  const sites = must(await sb.from('sites').select('id,ref_code').eq('client_id', c.id));
+  const have = new Set(must(await sb.from('documents').select('ref').eq('client_id', c.id)).map(d => d.ref));
+  let n = 0;
+  for (const m of meta) {
+    if (have.has(m.ref)) continue;
+    prog('Risk assessments: ' + m.title);
+    const blob = await fetch('/demo/' + m.file).then(r => { if (!r.ok) throw new Error('Couldn\'t load ' + m.file); return r.blob(); });
+    const id = uid(), name = safeName(m.title + '.pdf'), path = `${c.id}/${id}/${name}`;
+    const up = await sb.storage.from('documents').upload(path, blob, { upsert: true, contentType: 'application/pdf' }); if (up.error) throw up.error;
+    must(await sb.from('documents').insert({ id, client_id: c.id, site_id: sites.find(x => x.ref_code === m.site)?.id || null, folder_id: m.folder, title: m.title, ref: m.ref, version: '1.0', summary: m.summary, issued_on: iso(todayD()), review_on: iso(addD(365)), kind: 'document', storage_path: path, file_name: name, file_type: 'pdf', size_kb: m.kb }));
+    n++;
+  }
+  return n;
+}
+
 // button on All clients
 { const _ro = typeof renderOverview === 'function' ? renderOverview : null;
   if (_ro) renderOverview = async function () { await _ro.apply(this, arguments); demoButton(); }; }
-function demoButton() {
-  if (!isAdv() || S.viewAs || $('#demo-btn') || CLIENTS.some(c => c.name === DEMO_NAME)) return;
+async function demoButton() {
+  if (!isAdv() || S.viewAs || $('#demo-btn') || $('#demo-ra')) return;
+  const ex = CLIENTS.find(c => c.name === DEMO_NAME);
+  if (ex) {
+    const { count } = await sb.from('documents').select('id', { count: 'exact', head: true }).eq('client_id', ex.id).eq('folder_id', 'wks');
+    const host = $('#tl-btns'); if (count || !host || $('#demo-ra')) return;
+    host.insertAdjacentHTML('beforeend', '<button class="btn" id="demo-ra">Add sample risk assessments to Window Wizards</button>');
+    $('#demo-ra').onclick = () => dialog('Add sample risk assessments?', `<p>Adds 13 sample risk assessments (PDFs) to Window Wizards: office, DSE, showroom, profile cutting, welding, glazing, warehouse, forklift, manual handling, deliveries, solvent cleaner, first aid needs and yard traffic. Each one is marked as a sample for a made-up company.</p><p class="sample" id="demo-prog"></p>`, 'Add them', async () => {
+      const n = await addDemoRAs(ex, t => { const p = $('#demo-prog'); if (p) p.textContent = t; });
+      toast(`${plural(n, 'risk assessment')} added to Window Wizards`); await reload();
+    });
+    return;
+  }
   const host = $('#tl-btns') || $('#ov-head'); if (!host) return;
   host.insertAdjacentHTML('beforeend', '<button class="btn" id="demo-btn">Set up the Window Wizards demo</button>');
-  $('#demo-btn').onclick = () => dialog('Set up the Window Wizards demo?', `<p>This adds a made-up client, <b>${DEMO_NAME}</b>, a uPVC window frame manufacturer with three sites (Treforest factory, Cardiff showroom, Bridgend warehouse). It comes filled in with staff, training, first aiders, job roles, inspections, equipment, COSHH, accidents, hazards, actions, visits, toolbox talks, key dates and emergency information, plus your standard H&amp;S management system, published.</p><p class="muted">Everything is invented. Nobody is emailed and it has no logins: use <b>View as client</b> to show it. It takes about a minute.</p><p class="sample" id="demo-prog"></p>`, 'Set it up', async () => {
+  $('#demo-btn').onclick = () => dialog('Set up the Window Wizards demo?', `<p>This adds a made-up client, <b>${DEMO_NAME}</b>, a uPVC window frame manufacturer with three sites (Treforest factory, Cardiff showroom, Bridgend warehouse). It comes filled in with staff, training, first aiders, job roles, inspections, equipment, COSHH, accidents, hazards, actions, visits, toolbox talks, key dates and emergency information, plus your standard H&amp;S management system and 13 sample risk assessments, all published.</p><p class="muted">Everything is invented. Nobody is emailed and it has no logins: use <b>View as client</b> to show it. It takes about a minute.</p><p class="sample" id="demo-prog"></p>`, 'Set it up', async () => {
     const r = await buildDemo(t => { const p = $('#demo-prog'); if (p) p.textContent = t; });
     toast(`Window Wizards is ready${r.docs ? `, with ${plural(r.docs, 'document')}` : ''}`); await reload();
   });

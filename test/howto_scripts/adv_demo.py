@@ -1,6 +1,6 @@
 pg.evaluate("window.__untitle && window.__untitle(); document.getElementById('__cur')?.remove()"); W(300)
 nav('overview'); W(1500)
 print('demo btn', pg.locator('#demo-btn').count())
-pg.click('#demo-btn'); W(600); pg.click('#g-ok'); W(15000)
+pg.click('#demo-btn'); W(600); pg.click('#g-ok'); W(25000)
 print('toast', pg.evaluate("document.querySelector('#toast').textContent"), '| prog', pg.evaluate("document.querySelector('#demo-prog')?.textContent"), '| dialog open', pg.evaluate("!!document.querySelector('#demo-prog')"))
 print('err', pg.evaluate("document.querySelector('#g-err, .dlg .err, #dlg .error')?.textContent")); print('clients', pg.evaluate("CLIENTS.map(c=>c.name)"))

@@ -1,0 +1,119 @@
+[
+ {
+  "file": "office.pdf",
+  "folder": "off",
+  "site": "TF",
+  "title": "Office and administration work",
+  "ref": "WW-RA-01",
+  "summary": "General office work in the Treforest factory office.",
+  "kb": 44
+ },
+ {
+  "file": "dse.pdf",
+  "folder": "off",
+  "site": null,
+  "title": "Display screen equipment (DSE)",
+  "ref": "WW-RA-02",
+  "summary": "Staff who use computers for an hour or more at a time.",
+  "kb": 44
+ },
+ {
+  "file": "showroom.pdf",
+  "folder": "off",
+  "site": "CS",
+  "title": "Showroom and customer areas",
+  "ref": "WW-RA-03",
+  "summary": "The Cardiff showroom, display windows and doors, and customer areas.",
+  "kb": 44
+ },
+ {
+  "file": "saw.pdf",
+  "folder": "wks",
+  "site": "TF",
+  "title": "Profile cutting (double-mitre saw)",
+  "ref": "WW-RA-04",
+  "summary": "Cutting uPVC and aluminium profiles on the double-mitre saw.",
+  "kb": 44
+ },
+ {
+  "file": "welding.pdf",
+  "folder": "wks",
+  "site": "TF",
+  "title": "Welding and corner cleaning",
+  "ref": "WW-RA-05",
+  "summary": "Four-head welder and corner cleaning machine.",
+  "kb": 44
+ },
+ {
+  "file": "glazing.pdf",
+  "folder": "wks",
+  "site": "TF",
+  "title": "Glazing and glass handling",
+  "ref": "WW-RA-06",
+  "summary": "Fitting sealed units into frames, and moving and racking glass.",
+  "kb": 44
+ },
+ {
+  "file": "warehouse.pdf",
+  "folder": "wks",
+  "site": "BW",
+  "title": "Warehouse and racking",
+  "ref": "WW-RA-07",
+  "summary": "Storage of finished frames and glass at the Bridgend warehouse.",
+  "kb": 44
+ },
+ {
+  "file": "forklift.pdf",
+  "folder": "act",
+  "site": "BW",
+  "title": "Forklift truck operations",
+  "ref": "WW-RA-08",
+  "summary": "Using the counterbalance forklift for loading, unloading and moving stock.",
+  "kb": 44
+ },
+ {
+  "file": "manual.pdf",
+  "folder": "act",
+  "site": null,
+  "title": "Manual handling of frames",
+  "ref": "WW-RA-09",
+  "summary": "Lifting and carrying finished frames, profiles and glass.",
+  "kb": 44
+ },
+ {
+  "file": "delivery.pdf",
+  "folder": "act",
+  "site": "BW",
+  "title": "Delivering frames to customers",
+  "ref": "WW-RA-10",
+  "summary": "Delivering finished frames to homes and building sites.",
+  "kb": 44
+ },
+ {
+  "file": "solvent.pdf",
+  "folder": "act",
+  "site": "TF",
+  "title": "Using PVC solvent cleaner",
+  "ref": "WW-RA-11",
+  "summary": "Cleaning frames after welding with solvent cleaner.",
+  "kb": 44
+ },
+ {
+  "file": "firstaid.pdf",
+  "folder": "fa",
+  "site": null,
+  "title": "First aid needs assessment",
+  "ref": "WW-RA-12",
+  "summary": "First aid cover for all three sites, based on the people and the work at each.",
+  "kb": 44
+ },
+ {
+  "file": "yard.pdf",
+  "folder": "trn",
+  "site": "BW",
+  "title": "Yard and vehicle movement",
+  "ref": "WW-RA-13",
+  "summary": "Vehicles, forklifts and people in the yard at the Bridgend warehouse.",
+  "kb": 44
+ }
+]
