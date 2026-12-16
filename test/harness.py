@@ -87,7 +87,11 @@ def handle(route, req):
         t = mt.group(1); rows = DATA.get(t, [])
         single = 'vnd.pgrst.object' in (req.headers.get('accept') or '')
         if m in ('POST', 'PATCH'):
-            body = json.loads(req.post_data or '{}'); body = body[0] if isinstance(body, list) and body else body
+            body = json.loads(req.post_data or '{}')
+            if m == 'POST' and isinstance(body, list) and len(body) > 1:
+                out = [{'id': str(uuid.uuid4())} | b for b in body]; rows.extend(out); DATA[t] = rows
+                return route.fulfill(status=201, headers=hdr, body=json.dumps(out))
+            body = body[0] if isinstance(body, list) and body else body
             if isinstance(body, dict):
                 if m == 'POST': body = {'id': str(uuid.uuid4()), 'created_at': dt.datetime.now(dt.UTC).replace(tzinfo=None).isoformat() + 'Z'} | body; rows.append(body)
                 else:
