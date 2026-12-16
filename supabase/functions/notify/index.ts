@@ -221,6 +221,29 @@ Deno.serve(async (req) => {
             <p>Everything is also on your home page when you sign in.</p>`, { text: "Open the portal", url: s.url }), { replyTo: s.email });
         return json({ ok: true, sent: ok ? 1 : 0 });
       }
+      case "precheck_fail": {   // a pre-use check with a fail -> that machine's contacts (Level 2/3), with notes and photos
+        const { data: c } = await sb.from("prechecks").select("*").eq("id", id).single();
+        if (!c || !allowed(c.client_id) || c.result !== "fail" || (!isAdviser && c.user_id !== me.id)) return json({ error: "Not found" }, 404);
+        const { data: m } = await sb.from("equipment").select("name, ref, location, contacts, site_id, sites(name)").eq("id", c.equipment_id).single();
+        const ids = (m?.contacts ?? []) as string[];
+        if (!ids.length) return json({ ok: true, sent: 0 });
+        const today = new Date(new Date().toDateString());
+        const { data: ps } = await sb.from("profiles").select("email, access, access_expires").in("id", ids).eq("client_id", c.client_id);
+        const to = (ps ?? []).filter((p) => ["admin", "download"].includes(String(p.access)) && (!p.access_expires || new Date(p.access_expires) >= today) && p.email).map((p) => String(p.email));
+        if (!to.length) return json({ ok: true, sent: 0 });
+        const fails = (c.answers as { text: string; ok: boolean; note?: string; photo?: string }[]).filter((a) => !a.ok);
+        const rows: string[] = [];
+        for (const f of fails) {
+          let link = "";
+          if (f.photo) { const { data: u } = await sb.storage.from("prechecks").createSignedUrl(f.photo, 60 * 60 * 24 * 7); if (u?.signedUrl) link = ` <a href="${u.signedUrl}" style="color:#1F6FB2">See the photo</a>`; }
+          rows.push(`<li style="margin-bottom:8px"><b>${esc(f.text)}</b><br>${esc(f.note ?? "")}${link}</li>`);
+        }
+        const nm = `${m?.name ?? "Machine"}${m?.ref ? ` (${m.ref})` : ""}`, site = (m as any)?.sites?.name;
+        await sendEmail(to, `Pre-use check failed: ${nm}`,
+          layout("Pre-use check failed", `<p><b>${esc(c.user_name)}</b> found a problem on the <b>${esc(nm)}</b>${site ? ` at ${esc(site)}` : ""} during the pre-use check at ${ukTime(c.checked_at)} on ${ukDate(c.checked_at)} (${esc(c.shift_name)}).</p><p><b>What failed</b></p><ul>${rows.join("")}</ul><p style="color:#56607a">The machine has not been marked out of use. Please decide whether it is safe to use, and make sure it is checked again before it is used. Photo links work for 7 days.</p>`,
+            { text: "Open the machine", url: `${s.url}/#m/${c.equipment_id}` }), { replyTo: s.email });
+        return json({ ok: true, sent: to.length });
+      }
       case "training": {   // training logged by someone at the client -> that client's directors (Level 3)
         const { data: t } = await sb.from("training").select("*, staff(name), courses(name)").eq("id", id).single();
         if (!t || !allowed(t.client_id)) return json({ error: "Not found" }, 404);

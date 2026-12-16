@@ -1,0 +1,6 @@
+exec(open('howto_scripts/pc_common.py').read())
+pg.evaluate("window.__untitle && window.__untitle(); document.getElementById('__cur')?.remove()"); W(300)
+pg.evaluate(PC_SETUP); nav('prechecks'); W(1000)
+print('L2 tool', pg.text_content('#tl-title'), '| switch-off btn', pg.locator('#pc-off').count(), '| labels', pg.locator('#pc-lab').count())
+pg.click('[data-pct="people"]'); W(400); print('L2 people toggles disabled', pg.evaluate("[...document.querySelectorAll('[data-pcu]')].every(x=>x.disabled)"))
+pg.click('[data-pct="shifts"]'); W(300); print('L2 add shift btn', pg.locator('#sh-add').count(), '| label size', pg.locator('#ls-w').count())

@@ -12,6 +12,22 @@ Deno.serve(async (req) => {
   const sb = admin();
   const s = await settings();
   const today = iso(addDays(0));
+  // pre-use checks: photos kept 12 months, check records 2 years, unless the machine's records are on hold
+  try {
+    const { data: held } = await sb.from("equipment").select("id").eq("records_hold", true);
+    const hold = new Set((held ?? []).map((h) => h.id));
+    const yr = new Date(Date.now() - 365 * 864e5).toISOString(), two = new Date(Date.now() - 730 * 864e5).toISOString();
+    const { data: old } = await sb.from("prechecks").select("id, equipment_id, answers").eq("photos_purged", false).lt("checked_at", yr).limit(500);
+    for (const c of old ?? []) {
+      if (hold.has(c.equipment_id)) continue;
+      const paths = (c.answers as { photo?: string }[]).map((a) => a.photo).filter(Boolean) as string[];
+      if (paths.length) await sb.storage.from("prechecks").remove(paths);
+      await sb.from("prechecks").update({ photos_purged: true }).eq("id", c.id);
+    }
+    let del = sb.from("prechecks").delete().lt("checked_at", two);
+    if (hold.size) del = del.not("equipment_id", "in", `(${[...hold].join(",")})`);
+    await del;
+  } catch (e) { console.warn("precheck clean-up", e); }
   const now = new Date(), monday = now.getUTCDay() === 1, first = now.getUTCDate() === 1;
   const { data: all } = await sb.from("clients").select("id, name, reminder_frequency").eq("active", true);
   // clients due a summary today: every client on Mondays (the weekly summary to managers and directors),

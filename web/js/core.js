@@ -86,7 +86,7 @@ async function loadClient() {
     q('signoffs', '*, documents(title)').order('sent_at', { ascending: false }), sb.from('courses').select('*').or(`client_id.is.null,client_id.eq.${c}`).order('sort'),
     q('training'), q('key_dates').order('due_on'), q('incidents').order('occurred_on', { ascending: false }), q('coshh').order('product'),
     q('contractors').order('name'), q('activity').order('created_at', { ascending: false }).limit(30),
-    sb.from('profiles').select('id, email, full_name, job_title, access, site_ids, access_expires, role').eq('client_id', c)
+    sb.from('profiles').select('id, email, full_name, job_title, access, site_ids, access_expires, role, checks_on').eq('client_id', c)
   ]);
   for (const x of r) if (x.error) throw x.error;
   [DB.docs, DB.requests, DB.asks, DB.visits, DB.actions, DB.staff, DB.signoffs, DB.courses, DB.training, DB.dates, DB.incidents, DB.coshh, DB.contractors, DB.activity, DB.people] = r.map(x => x.data || []);
