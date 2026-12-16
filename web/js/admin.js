@@ -66,6 +66,7 @@ function visitDialog(v) {
     if (v && $('#sv-cancel')?.checked) { must(await sb.from('visits').update({ status: 'cancelled' }).eq('id', v.id)); notify('visit_cancel', v.id); toast('Visit cancelled. Everyone has been told'); return reload(); }
     const dt = $('#sv-date').value; if (!dt) throw new Error('Choose a date');
     const [y, m, d] = dt.split('-').map(Number), [sh, sm] = ($('#sv-st').value || '09:30').split(':').map(Number), [eh, em] = ($('#sv-en').value || '12:30').split(':').map(Number);
+    const tErr = visitTimeErr(); if (tErr) { visitTimeShow(); throw new Error(tErr); }
     const row = { client_id: S.client, site_id: siteVal('sv-site'), visit_type: $('#sv-type').value.trim() || 'Visit', starts_at: new Date(y, m - 1, d, sh, sm).toISOString(), ends_at: new Date(y, m - 1, d, eh, em).toISOString(), location: $('#sv-loc').value.trim() || null, agenda: $('#sv-ag').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const [item, who] = l.split('|').map(s => s.trim()); return who ? { item, who } : { item }; }) };
     if ($('#inv-e') && $('#inv-e').value.trim()) { if (!okEmail($('#inv-e').value)) throw new Error('Check the email address under Add someone, or clear it'); $('#inv-add').click(); }
     const inv = invPicked(); if ($('#sv-inv').checked && !inv.length) throw new Error('Tick at least one person to invite, or untick the calendar invite');
@@ -75,6 +76,20 @@ function visitDialog(v) {
     if ($('#sv-inv').checked) notify(v && v.status !== 'cancelled' ? 'visit_update' : 'visit', saved.id); log(`${meName()} ${v ? 'updated' : 'scheduled'} ${row.visit_type} for ${fmt(new Date(row.starts_at))}`);
     toast($('#sv-inv').checked ? 'Saved. Calendar invites sent' : 'Saved'); await reload();
   });
+  $('#sv-en')?.insertAdjacentHTML('afterend', '<p class="field-err hide" id="sv-en-err" role="alert"></p>');
+  ['#sv-st', '#sv-en'].forEach(k => $(k)?.addEventListener('change', visitTimeShow));
+}
+// finish must be after start, on the same day (no overnight visits)
+function visitTimeErr() {
+  const st = $('#sv-st')?.value, en = $('#sv-en')?.value; if (!st || !en) return st || en ? 'Add both a start and a finish time' : '';
+  const [sh, sm] = st.split(':').map(Number), [eh, em] = en.split(':').map(Number), a = sh * 60 + sm, b = eh * 60 + em;
+  if (b > a) return '';
+  const fix = eh < 12 && (eh + 12) * 60 + em > a ? `${String(eh + 12).padStart(2, '0')}:${String(em).padStart(2, '0')}` : '';
+  return (b === a ? 'The finish time is the same as the start.' : 'The finish time is before the start.') + (fix ? ` Did you mean ${fix}?` : ' Visits must finish on the same day.');
+}
+function visitTimeShow() {
+  const e = $('#sv-en-err'), msg = visitTimeErr(); if (!e) return;
+  e.textContent = msg; e.classList.toggle('hide', !msg); $('#sv-en')?.setAttribute('aria-invalid', msg ? 'true' : 'false');
 }
 // ---- who gets the visit invite: the client's portal users for that site, the site's saved contacts, and anyone you add ----
 let INV = null;

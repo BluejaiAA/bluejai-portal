@@ -160,6 +160,8 @@ Deno.serve(async (req) => {
         if (!isAdviser) return json({ error: "Not allowed" }, 403);
         const { data: v } = await sb.from("visits").select("*").eq("id", id).single();
         if (!v) return json({ error: "Not found" }, 404);
+        // never email an invite with a finish at or before the start (Outlook rejects it), unless it is a cancellation
+        if (type !== "visit_cancel" && !(new Date(v.ends_at).getTime() > new Date(v.starts_at).getTime())) return json({ error: "The finish time is before the start. Fix the visit times and send again." }, 400);
         const cn = await clientName(v.client_id);
         // the people chosen for this visit; older visits (no list) go to every client user as before
         const picked = Array.isArray(v.invitees) ? [...new Set((v.invitees as { email?: string }[]).map(x => String(x?.email ?? "").trim().toLowerCase()).filter(e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e !== String(s.email).toLowerCase()))] : null;

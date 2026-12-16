@@ -281,8 +281,28 @@ function renderVisits() {
     : '<h3>Last visit</h3><p class="muted">No visits written up yet.</p>';
   const past = DB.visits.filter(x => x.status === 'done' && x.id !== l?.id && siteOk(x)).sort((a, b) => a.starts_at < b.starts_at ? 1 : -1);
   $('#pv').innerHTML = past.map(p => `<div class="pvr"><span class="pd">${fmt(new Date(p.starts_at))}</span><span><b>${esc(p.visit_type)}</b><br><small class="muted">${esc((p.did || []).slice(0, 2).join('; '))}</small></span><span class="tag">Completed</span></div>`).join('') || '<div class="sample">None yet.</div>';
+  renderUpcoming(v);
   const mv = $('#v-move'); if (mv) mv.onclick = () => request(`Change visit date: ${fmt(new Date(v.starts_at))}`);
   const s2 = $('#sched2'); if (s2) s2.onclick = () => visitDialog();
+}
+
+// every upcoming visit after the Next visit card, for the chosen site (or all sites); cancelled ones shown, marked
+function renderUpcoming(nv) {
+  const n = Date.now(), adm = isAdv();
+  const up = DB.visits.filter(x => (x.status === 'planned' || x.status === 'cancelled') && new Date(x.ends_at) >= n && siteOk(x) && x.id !== nv?.id).sort((a, b) => a.starts_at < b.starts_at ? -1 : 1);
+  $('#uv-sub').textContent = (S.site === 'all' ? 'Every site' : siteName(S.site)) + (up.length ? `: ${up.length} more after the next visit` : '');
+  $('#uv').innerHTML = up.map(x => { const p = new Date(x.starts_at), cx = x.status === 'cancelled', sn = siteName(x.site_id);
+    return `<div class="uvr${cx ? ' cx' : ''}"><div class="dtile sm"><small>${p.toLocaleDateString('en-GB', { month: 'short' })}</small><b>${p.getDate()}</b><small>${p.toLocaleDateString('en-GB', { weekday: 'short' })}</small></div>
+      <div class="uvb"><b>${esc(x.visit_type)}</b>${cx ? ' <span class="tag cxt">Cancelled</span>' : ''}<br><span>${dlong(x.starts_at)}, ${t12(x.starts_at)} to ${t12(x.ends_at)}</span>${sn ? `<br><small class="muted">${esc(sn)}</small>` : ''}${x.location ? `<br><small class="muted">${esc(x.location)}</small>` : ''}</div>
+      <div class="uva"><button class="btn sm" data-vopen="${x.id}">Open</button>${adm ? `<button class="btn sm" data-vedit="${x.id}">Edit</button>${cx ? '' : `<button class="btn sm" data-vdone="${x.id}">Write up</button>`}` : ''}</div></div>`; }).join('')
+    || `<div class="sample">${nv ? 'No other visits booked yet.' : 'None booked yet.'}</div>`;
+  $$('#uv [data-vopen]').forEach(b => b.onclick = () => visitView(DB.visits.find(x => x.id === b.dataset.vopen)));
+}
+function visitView(x) {
+  if (!x) return; const cx = x.status === 'cancelled', sn = siteName(x.site_id);
+  dialog(`${x.visit_type}${cx ? ' (cancelled)' : ''}`, `<p style="margin:0 0 6px"><b>${dlong(x.starts_at)}, ${t12(x.starts_at)} to ${t12(x.ends_at)}</b></p>${sn ? `<p class="sample" style="margin:0">${esc(sn)}</p>` : ''}${x.location ? `<p class="sample" style="margin:0 0 10px">${esc(x.location)}</p>` : ''}
+    <h3 style="font-size:16px">What we'll cover</h3><ol class="agenda">${(x.agenda || []).map((a, i) => `<li><span>${i + 1}</span><div>${esc(a.item)}${a.who ? `<small>${esc(a.who)}</small>` : ''}</div></li>`).join('') || '<li><span>–</span><div>Agenda to follow</div></li>'}</ol>${cx ? '' : calLinks(x).replace(' id="v-move"', ` data-vmove="${x.id}"`)}`, 'Close', async () => {});
+  const mv = $('[data-vmove]'); if (mv) mv.onclick = () => request(`Change visit date: ${fmt(new Date(x.starts_at))}`);
 }
 
 // ---------- requests ----------

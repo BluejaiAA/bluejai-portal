@@ -100,13 +100,38 @@ $('#me-btn').onclick = () => {
   const isClient = S.me.role === 'client';
   const remOn = isClient && !!(typeof client === 'function' && client()?.reminders);
   const box = remOn ? `<label style="display:flex;gap:10px;align-items:center;margin:12px 0"><input type="checkbox" id="me-rem" ${S.me.email_reminders !== false ? 'checked' : ''} style="width:auto"> Email me the ${client()?.reminder_frequency === 'monthly' ? 'monthly' : 'weekly'} reminder summary when reviews, checks, training or actions are coming due</label>` : '';
-  dialog('Your account', `<p><b>${esc(S.me.full_name || '')}</b><br>${esc(S.me.email)}</p>${box}<p class="muted">To change your password, sign out and use “Forgotten your password?”. ${isAdv() ? 'If you get a new phone, move your authenticator app across before you reset the old one. If you lose it, reset your own two-step sign-in in Supabase: Authentication, Users, your account, then remove the authenticator (MFA) factor.' : `If you get a new phone, ask ${esc(SET.adviser_name)} to reset your authenticator app.`}</p>`, remOn ? 'Save' : 'Close', async () => {
+  dialog('Your account', `<p><b>${esc(S.me.full_name || '')}</b><br>${esc(S.me.email)}</p>${box}<button type="button" class="btn" id="me-pw" style="margin:4px 0 12px">Change password</button><p class="muted">${isAdv() ? 'If you get a new phone, move your authenticator app across before you reset the old one. If you lose it, reset your own two-step sign-in in Supabase: Authentication, Users, your account, then remove the authenticator (MFA) factor.' : `If you get a new phone, ask ${esc(SET.adviser_name)} to reset your authenticator app.`}</p>`, remOn ? 'Save' : 'Close', async () => {
     if (!remOn) return;
     const on = $('#me-rem').checked;
     const { error } = await sb.from('profiles').update({ email_reminders: on }).eq('id', S.me.id); if (error) throw error;
     S.me.email_reminders = on; toast(on ? 'Reminders on' : 'Reminders off');
   }, remOn ? {} : { noCancel: true });
+  $('#me-pw').onclick = () => changePwDialog();
 };
+// change password while signed in: new password (10+ characters) twice, plus the authenticator code; other devices are signed out
+function changePwDialog() {
+  const eye = id => `<button type="button" class="pw-eye" data-eye="${id}" aria-label="Show password">Show</button>`;
+  dialog('Change password', `<label for="cp-1">New password</label><div class="pw-wrap"><input id="cp-1" type="password" autocomplete="new-password" minlength="10">${eye('cp-1')}</div>
+    <label for="cp-2">Type it again</label><div class="pw-wrap"><input id="cp-2" type="password" autocomplete="new-password" minlength="10">${eye('cp-2')}</div><p class="pw-match" id="cp-m" aria-live="polite"></p>
+    <label for="cp-c">6-digit code from your authenticator app</label><input id="cp-c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}">
+    <p class="muted" style="font-size:14px">At least 10 characters. Once it's changed you'll be signed out on your other phones and computers, and stay signed in here.</p>`, 'Change password', async () => {
+    const a = $('#cp-1').value, b = $('#cp-2').value, c = $('#cp-c').value.trim();
+    if (a.length < 10) throw new Error('Please use at least 10 characters.');
+    if (a !== b) throw new Error('The two passwords don\'t match.');
+    if (!/^\d{6}$/.test(c)) throw new Error('Please type the 6-digit code from your authenticator app.');
+    const { data: fl, error: fe } = await sb.auth.mfa.listFactors(); if (fe) throw fe;
+    const f = (fl.totp || []).find(x => x.status === 'verified') || fl.totp?.[0]; if (!f) throw new Error(`No authenticator found. Please contact ${SET.adviser_name}.`);
+    const { error: ve } = await sb.auth.mfa.challengeAndVerify({ factorId: f.id, code: c }); if (ve) throw new Error(/invalid|expired/i.test(ve.message) ? 'That code didn\'t work. Wait for a new one and try again.' : ve.message);
+    const { error } = await sb.auth.updateUser({ password: a });
+    if (error) throw new Error(/should be different|same/i.test(error.message) ? 'That\'s your current password. Please choose a new one.' : /password should/i.test(error.message) ? 'Please choose a longer password (at least 10 characters).' : error.message);
+    try { await sb.auth.signOut({ scope: 'others' }); } catch (_) {}
+    log(`${meName()} changed their password`); toast('Password changed. Your other devices have been signed out');
+  });
+  $$('[data-eye]').forEach(btn => btn.onclick = () => { const i = $('#' + btn.dataset.eye), sh = i.type === 'password'; i.type = sh ? 'text' : 'password'; btn.textContent = sh ? 'Hide' : 'Show'; btn.setAttribute('aria-label', (sh ? 'Hide' : 'Show') + ' password'); });
+  const chk = () => { const a = $('#cp-1').value, b = $('#cp-2').value, m = $('#cp-m'); if (!b) { m.textContent = ''; m.className = 'pw-match'; return; }
+    m.textContent = a === b ? (a.length < 10 ? 'They match, but please use at least 10 characters' : '✓ Passwords match') : '✗ Not the same yet'; m.className = 'pw-match ' + (a === b && a.length >= 10 ? 'pm-ok' : 'pm-no'); };
+  $('#cp-1').addEventListener('input', chk); $('#cp-2').addEventListener('input', chk);
+}
 $('#client-sw').onchange = async e => { S.client = e.target.value; store.set('portal-client', S.client); S.site = store.get('portal-site-' + S.client) || 'all'; await reload(); location.hash = 'home'; route(); };
 $('#tb-folders').onclick = () => { $('#fsheet').classList.remove('hide'); $('#scrim').classList.remove('hide'); };
 $('#fs-x').onclick = close;
