@@ -2,15 +2,18 @@
 // The app calls this after saving: { type, id }
 import { admin, caller, clientEmails, cors, esc, json, layout, sendEmail, settings, ukDate, ukTime } from "../_shared/util.ts";
 
+const mapsUrl = (addr: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}`;
+
 function ics(v: { id: string; starts_at: string; ends_at: string; visit_type: string; location: string | null; agenda: { item: string }[] },
   client: string, organiser: { name: string; email: string }, attendees: string[], method = "REQUEST") {
   const f = (d: string) => new Date(d).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-  const desc = `Health and safety visit with ${organiser.name}.\\n\\nAgenda:\\n` + v.agenda.map((a, i) => `${i + 1}. ${a.item}`).join("\\n");
+  const map = v.location ? mapsUrl(v.location) : "";
+  const desc = `Health and safety visit with ${organiser.name}.` + (map ? `\\n\\nDirections: ${map}` : "") + `\\n\\nAgenda:\\n` + v.agenda.map((a, i) => `${i + 1}. ${a.item}`).join("\\n");
   return [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Bluejai//Portal//EN", `METHOD:${method}`, "BEGIN:VEVENT",
     `UID:visit-${v.id}@bluejai.co.uk`, `DTSTAMP:${f(new Date().toISOString())}`, `DTSTART:${f(v.starts_at)}`, `DTEND:${f(v.ends_at)}`,
     `SUMMARY:${v.visit_type} with Bluejai Safety Solutions (${client})`, `LOCATION:${(v.location ?? "").replace(/,/g, "\\,")}`,
-    `DESCRIPTION:${desc.replace(/,/g, "\\,")}`, `ORGANIZER;CN=${organiser.name}:mailto:${organiser.email}`,
+    `DESCRIPTION:${desc.replace(/[,;]/g, (m) => "\\" + m)}`, ...(map ? [`URL:${map}`] : []), `ORGANIZER;CN=${organiser.name}:mailto:${organiser.email}`,
     ...attendees.filter((a) => a.toLowerCase() !== organiser.email.toLowerCase()).map((a) => `ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:${a}`),
     `LAST-MODIFIED:${f(new Date().toISOString())}`,
     `STATUS:${method === "CANCEL" ? "CANCELLED" : "CONFIRMED"}`, "SEQUENCE:" + Math.floor(Date.now() / 60000), "END:VEVENT", "END:VCALENDAR",
@@ -166,7 +169,7 @@ Deno.serve(async (req) => {
         const att = [{ filename: "visit.ics", content: btoa(unescape(encodeURIComponent(cal))), content_type: `text/calendar; method=${method}` }];
         const when = `${ukDate(v.starts_at)}, ${ukTime(v.starts_at)} to ${ukTime(v.ends_at)}`;
         const body = method === "CANCEL" ? `<p>The ${esc(v.visit_type)} on <b>${when}</b> has been cancelled. ${esc(s.name)} will be in touch to rearrange.</p>`
-          : `<p>Your next visit with ${esc(s.name)} is booked for <b>${when}</b>.</p><p><b>What we'll cover</b></p><ol>${(v.agenda ?? []).map((a: { item: string; who?: string }) => `<li>${esc(a.item)}${a.who ? ` <span style="color:#56607a">(${esc(a.who)})</span>` : ""}</li>`).join("")}</ol><p>The calendar invite is attached. Accept it to add the visit to your diary.</p>`;
+          : `<p>Your next visit with ${esc(s.name)} is booked for <b>${when}</b>.</p>${v.location ? `<p><b>Where:</b> ${esc(v.location)} &middot; <a href="${mapsUrl(v.location)}" style="color:#1F6FB2">Get directions</a></p>` : ""}<p><b>What we'll cover</b></p><ol>${(v.agenda ?? []).map((a: { item: string; who?: string }) => `<li>${esc(a.item)}${a.who ? ` <span style="color:#56607a">(${esc(a.who)})</span>` : ""}</li>`).join("")}</ol><p>The calendar invite is attached. Accept it to add the visit to your diary.</p>`;
         const upd = type === "visit_update" && method !== "CANCEL";
         const body2 = upd ? `<p style="background:#eef4ff;padding:10px 12px;border-radius:10px"><b>This is an update.</b> It replaces the invite sent earlier, so your calendar should move the existing appointment rather than add a new one. If you do end up with two, delete the older one.</p>` + body : body;
         await sendEmail([...to, s.email], `${method === "CANCEL" ? "Cancelled: " : upd ? "Updated: " : ""}${v.visit_type} with Bluejai, ${when}`,
