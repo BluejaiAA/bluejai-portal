@@ -2,12 +2,12 @@
 // The app calls this after saving: { type, id }
 import { admin, caller, clientEmails, cors, esc, json, layout, sendEmail, settings, ukDate, ukTime } from "../_shared/util.ts";
 
-const mapsUrl = (addr: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}`;
+const mapsUrl = (addr: string) => `https://maps.apple.com/?q=${encodeURIComponent(addr)}`;   // Apple Maps, Amie's copy only
 
 function ics(v: { id: string; starts_at: string; ends_at: string; visit_type: string; location: string | null; agenda: { item: string }[] },
-  client: string, organiser: { name: string; email: string }, attendees: string[], method = "REQUEST") {
+  client: string, organiser: { name: string; email: string }, attendees: string[], method = "REQUEST", directions = false) {
   const f = (d: string) => new Date(d).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-  const map = v.location ? mapsUrl(v.location) : "";
+  const map = directions && v.location ? mapsUrl(v.location) : "";
   const desc = `Health and safety visit with ${organiser.name}.` + (map ? `\\n\\nDirections: ${map}` : "") + `\\n\\nAgenda:\\n` + v.agenda.map((a, i) => `${i + 1}. ${a.item}`).join("\\n");
   return [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Bluejai//Portal//EN", `METHOD:${method}`, "BEGIN:VEVENT",
@@ -169,12 +169,18 @@ Deno.serve(async (req) => {
         const att = [{ filename: "visit.ics", content: btoa(unescape(encodeURIComponent(cal))), content_type: `text/calendar; method=${method}` }];
         const when = `${ukDate(v.starts_at)}, ${ukTime(v.starts_at)} to ${ukTime(v.ends_at)}`;
         const body = method === "CANCEL" ? `<p>The ${esc(v.visit_type)} on <b>${when}</b> has been cancelled. ${esc(s.name)} will be in touch to rearrange.</p>`
-          : `<p>Your next visit with ${esc(s.name)} is booked for <b>${when}</b>.</p>${v.location ? `<p><b>Where:</b> ${esc(v.location)} &middot; <a href="${mapsUrl(v.location)}" style="color:#1F6FB2">Get directions</a></p>` : ""}<p><b>What we'll cover</b></p><ol>${(v.agenda ?? []).map((a: { item: string; who?: string }) => `<li>${esc(a.item)}${a.who ? ` <span style="color:#56607a">(${esc(a.who)})</span>` : ""}</li>`).join("")}</ol><p>The calendar invite is attached. Accept it to add the visit to your diary.</p>`;
+          : `<p>Your next visit with ${esc(s.name)} is booked for <b>${when}</b>.</p><p><b>What we'll cover</b></p><ol>${(v.agenda ?? []).map((a: { item: string; who?: string }) => `<li>${esc(a.item)}${a.who ? ` <span style="color:#56607a">(${esc(a.who)})</span>` : ""}</li>`).join("")}</ol><p>The calendar invite is attached. Accept it to add the visit to your diary.</p>`;
         const upd = type === "visit_update" && method !== "CANCEL";
         const body2 = upd ? `<p style="background:#eef4ff;padding:10px 12px;border-radius:10px"><b>This is an update.</b> It replaces the invite sent earlier, so your calendar should move the existing appointment rather than add a new one. If you do end up with two, delete the older one.</p>` + body : body;
-        await sendEmail([...to, s.email], `${method === "CANCEL" ? "Cancelled: " : upd ? "Updated: " : ""}${v.visit_type} with Bluejai, ${when}`,
-          layout(method === "CANCEL" ? "Visit cancelled" : upd ? `${v.visit_type} updated` : `${v.visit_type} booked`, body2, { text: "See the visit", url: `${s.url}/#visits` }),
-          { replyTo: s.email, attachments: att });
+        const subj = `${method === "CANCEL" ? "Cancelled: " : upd ? "Updated: " : ""}${v.visit_type} with Bluejai, ${when}`;
+        const title = method === "CANCEL" ? "Visit cancelled" : upd ? `${v.visit_type} updated` : `${v.visit_type} booked`;
+        const btn = { text: "See the visit", url: `${s.url}/#visits` };
+        // clients: the invite as before. Amie: her own copy, with Apple Maps directions
+        if (to.length) await sendEmail(to, subj, layout(title, body2, btn), { replyTo: s.email, attachments: att });
+        const mine = ics(v, cn, { name: s.name, email: s.email }, [...to, s.email], method, true);
+        const where = method !== "CANCEL" && v.location ? `<p><b>Where:</b> ${esc(v.location)} &middot; <a href="${mapsUrl(v.location)}" style="color:#1F6FB2">Open in Apple Maps</a></p>` : "";
+        await sendEmail([s.email], subj, layout(title, where + body2, btn),
+          { replyTo: s.email, attachments: [{ filename: "visit.ics", content: btoa(unescape(encodeURIComponent(mine))), content_type: `text/calendar; method=${method}` }] });
         return json({ ok: true });
       }
       case "signoff": {   // send read-and-sign links to staff
