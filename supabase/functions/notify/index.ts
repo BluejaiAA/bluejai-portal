@@ -75,6 +75,44 @@ Deno.serve(async (req) => {
             { text: "Open the action tracker", url: `${s.url}/#actions` }), { replyTo: me.email || s.email });
         return json({ ok: true, sent: to.length });
       }
+      case "mot": {   // a Safety MOT has been sent: the report to the people Amie chose, and each responsible person their actions
+        if (!isAdviser) return json({ error: "Not allowed" }, 403);
+        const { data: m } = await sb.from("safety_mots").select("id, client_id, site_id, mot_date, score, document_id, status, sites(name)").eq("id", id).single();
+        if (!m || m.status !== "sent") return json({ error: "Not found" }, 404);
+        const cn = await clientName(m.client_id), when = ukDate(m.mot_date), site = (m as any).sites?.name;
+        const low = (x: unknown) => String(x ?? "").trim().toLowerCase();
+        const today = new Date(new Date().toDateString());
+        // only people with a current login at this client can be sent the report link
+        const { data: ps } = await sb.from("profiles").select("email, full_name, access, access_expires, site_ids").eq("client_id", m.client_id).eq("role", "client");
+        const want = (Array.isArray(body.report_to) ? body.report_to : []).map(low);
+        const people = new Map<string, { name: string; report: boolean; director: boolean; login: boolean; acts: any[] }>();
+        for (const p of ps ?? []) {
+          if (!p.email || (p.access_expires && new Date(p.access_expires) < today)) continue;
+          const e = low(p.email), canSee = p.access !== "level1" && (!m.site_id || !p.site_ids?.length || p.site_ids.includes(m.site_id));
+          if (want.includes(e) && canSee) people.set(e, { name: p.full_name ?? "", report: true, director: p.access === "admin", login: true, acts: [] });
+        }
+        const { data: acts } = await sb.from("actions").select("title, due_on, priority, assignees").eq("mot_id", m.id).neq("status", "done").order("due_on");
+        const logins = new Set((ps ?? []).filter((p) => p.access !== "level1").map((p) => low(p.email)));
+        for (const a of acts ?? []) for (const w of (a.assignees ?? []) as { name?: string; email?: string }[]) {
+          const e = low(w.email);
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) || e === low(s.email)) continue;
+          if (!people.has(e)) people.set(e, { name: w.name ?? "", report: false, director: false, login: logins.has(e), acts: [] });
+          people.get(e)!.acts.push(a);
+        }
+        const none = (acts ?? []).filter((a) => !(a.assignees ?? []).length).length, total = (acts ?? []).length;
+        const n = (x: number, w: string) => `${x} ${w}${x === 1 ? "" : "s"}`;
+        let sent = 0, failed = 0;
+        for (const [e, p] of people) {
+          if (sent + failed) await new Promise((r) => setTimeout(r, 600));   // stay under the email service's limit
+          const mine = p.acts.length ? `<p style="margin:18px 0 6px"><b>Your actions</b></p>${p.acts.map((a) => `<p style="background:#f4f7fb;padding:12px 14px;border-radius:10px;margin:0 0 8px"><b>${esc(a.title)}</b><br>${a.due_on ? `Due ${ukDate(a.due_on)} · ` : ""}${esc(a.priority ?? "Medium")} priority</p>`).join("")}<p>${p.login ? "When one is done, mark it done in the portal." : "When one is done, please tell your manager so they can mark it done."}</p>` : "";
+          const ok = p.report
+            ? await sendEmail([e], `Your Safety MOT report is ready: ${cn}`, layout("Your Safety MOT report is ready", `<p>Hello ${esc(p.name)},</p><p>Thank you for your time on the Safety MOT at ${esc(cn)}${site ? ` (${esc(site)})` : ""} on ${when}. The report is now in your health and safety file${total ? `, and ${n(total, "action")} ${total === 1 ? "is" : "are"} on your action tracker` : ""}.</p>${p.director && none ? `<p style="background:#fff6e0;padding:12px 14px;border-radius:10px"><b>${n(none, "action")} ${none === 1 ? "needs" : "need"} someone responsible.</b> Open Safety MOT in the portal and tap <b>Choose</b>. They'll be emailed straight away.</p>` : ""}${mine}<p>If anything isn't clear, just reply to this email.</p><p>${esc(s.name)}</p>`, { text: "Open the report", url: `${s.url}/#doc-${m.document_id}` }), { replyTo: s.email })
+            : await sendEmail([e], `${n(p.acts.length, "health and safety action")} for you: ${cn}`, layout("Your health and safety actions", `<p>Hello ${esc(p.name)},</p><p>Following the Safety MOT at ${esc(cn)}${site ? ` (${esc(site)})` : ""} on ${when}, you're responsible for ${n(p.acts.length, "action")}.</p>${mine}`, p.login ? { text: "Open the action tracker", url: `${s.url}/#actions` } : undefined), { replyTo: s.email });
+          if (ok) sent++; else failed++;
+        }
+        if (sent || !people.size) await sb.from("safety_mots").update({ emailed_at: new Date().toISOString() }).eq("id", m.id);
+        return json({ ok: true, sent, failed });
+      }
       case "riddor": {   // the 7-day check says it may need reporting -> Amie
         const { data: i } = await sb.from("incidents").select("*, sites(name)").eq("id", id).single();
         if (!i || !allowed(i.client_id) || i.riddor_check !== "yes") return json({ ok: true });
